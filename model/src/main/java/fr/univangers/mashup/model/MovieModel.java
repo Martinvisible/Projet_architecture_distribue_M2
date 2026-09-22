@@ -1,0 +1,32 @@
+package fr.univangers.mashup.model;
+
+import fr.univangers.mashup.model.exceptions.MovieNotFoundException;
+
+import java.util.Date;
+import java.util.List;
+
+public interface MovieModel {
+    /**
+     * Ajoute un film (ou met un jour un film déjà ajouté) dans le model
+     * @param title titre du film
+     * @param year année de sortie du film
+     * @param visualisationDate date quand le film a été regardé
+     * @param score note /10 du film par l'utilsateur
+     */
+    void addMovie(String title, short year, Date visualisationDate, double score);
+
+    /**
+     * Permet de retrouver un film avec son titre
+     * @param title
+     * @return
+     * @throws MovieNotFoundException si le film n'est pas trouvé
+     */
+    Movie findMovieByTitle(String title) throws MovieNotFoundException;
+
+    /**
+     * Renvoie une list<fr.univangers.mashup.model.Movie> de tous les film de l'année choisit présent dans le model
+     * @param year
+     * @return
+     */
+    List<Movie> findMoviesByYear(short year);
+}
