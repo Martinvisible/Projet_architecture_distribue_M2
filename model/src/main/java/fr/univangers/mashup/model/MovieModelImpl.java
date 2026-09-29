@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public class MovieModelImpl implements MovieModel{
 
@@ -59,7 +60,7 @@ public class MovieModelImpl implements MovieModel{
     @Override
     public Movie findMovieByTitle(String title) throws MovieNotFoundException {
         for (Movie movie : listMovies) {
-            if (movie.getTitle().equals(title)) {
+            if (Objects.equals(movie.getTitle(), title)) {
                 return movie;
             }
         }
