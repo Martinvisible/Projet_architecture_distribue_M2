@@ -1,8 +1,13 @@
 package fr.univangers.mashup.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Movie {
     private String title;
     private short year;
+    @JsonProperty("visualisationinfo")
     private VisualisationInfo visualisationInfo;
 
     public Movie(){}
@@ -13,7 +18,6 @@ public class Movie {
         this.year = year;
         this.visualisationInfo = visualisationInfo;
     }
-
     public String getTitle() {
         return title;
     }
@@ -36,5 +40,13 @@ public class Movie {
 
     public void setVisualisationInfo(VisualisationInfo visualisationInfo) {
         this.visualisationInfo = visualisationInfo;
+    }
+
+    @Override
+    public String toString()
+    {
+        return "Title : " + title + " | "
+             + "Year : " + year + " | "
+             + visualisationInfo.toString();
     }
 }
