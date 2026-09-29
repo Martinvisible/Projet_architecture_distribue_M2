@@ -11,10 +11,13 @@ public class MovieModelFactory {
     private static MovieModel getInstance()
     {
         try {
-            Class serviceClass = Class.forName(MODEL_CLASS_NAME);
-            return  (MovieModel) serviceClass.getDeclaredConstructor().newInstance();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            Class<? extends MovieModel> serviceClass = Class.forName(MODEL_CLASS_NAME).asSubclass(MovieModel.class);
+            return  serviceClass.getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(
+                    "Impossible de créer le modèle",
+                    e
+            );
         }
     }
 

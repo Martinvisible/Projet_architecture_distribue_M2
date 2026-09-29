@@ -6,7 +6,7 @@ public class MovieNotFoundException extends Exception{
 
     public MovieNotFoundException(String title)
     {
-        super("/!\\ fr.univangers.mashup.model.Movie \""+title+"\" not found");
+        super("/!\\ Movie \""+title+"\" not found");
         this.title = title;
     }
 

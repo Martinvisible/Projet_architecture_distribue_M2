@@ -1,8 +1,9 @@
 package fr.univangers.mashup.model;
 
+import fr.univangers.mashup.model.exceptions.InputValidationException;
 import fr.univangers.mashup.model.exceptions.MovieNotFoundException;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface MovieModel {
@@ -13,7 +14,7 @@ public interface MovieModel {
      * @param visualisationDate date quand le film a été regardé
      * @param score note /10 du film par l'utilsateur
      */
-    void addMovie(String title, short year, Date visualisationDate, double score);
+    void addMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException;
 
     /**
      * Permet de retrouver un film avec son titre

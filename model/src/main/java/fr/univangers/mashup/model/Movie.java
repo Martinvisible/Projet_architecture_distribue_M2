@@ -47,6 +47,6 @@ public class Movie {
     {
         return "Title : " + title + " | "
              + "Year : " + year + " | "
-             + visualisationInfo.toString();
+             + String.valueOf(visualisationInfo);
     }
 }
