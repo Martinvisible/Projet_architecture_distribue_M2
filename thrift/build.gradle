@@ -41,7 +41,7 @@ sourceSets.main.java.srcDirs += ['$projectDir/generated/java']
 
 
 java {
-    sourceCompatibility = '17'
+    sourceCompatibility = '21'
 }
 
 test {
