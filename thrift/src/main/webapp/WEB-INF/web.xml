@@ -13,7 +13,7 @@
 
     <servlet>
         <servlet-name>MovieServiceThriftImpl</servlet-name>
-        <servlet-class>org.example.server.MovieServiceImpl</servlet-class>
+        <servlet-class>org.example.server.MovieServiceThriftImpl</servlet-class>
     </servlet>
 
     <servlet-mapping>

@@ -1,6 +1,5 @@
 namespace java org.example.thrift
 
-
 typedef i32 int
 
 exception ServiceMovieNotFoundException  {
@@ -16,14 +15,33 @@ struct MovieDto {
 
 service MovieService
 {
+
+    /**
+    * Ajoute un film au modèle
+    *
+    * @param movieDto le film à ajouter
+    */
     void addMovie(
         1: MovieDto movie
     )
 
+    /**
+    * Cherche un film dans le modèle d'après son titre
+    *
+    * @param title le titre du film recherché
+    * @return le film trouvé
+    * @throws ServiceMovieNotFoundException si le film n'a pas été trouvé
+    */
     MovieDto findMovieByTitle(
         1: string title
     ) throws (1: ServiceMovieNotFoundException error)
 
+    /**
+    * Cherche la liste des films dans le modèle qui sont sortis une année
+    *
+    * @param year l'année des films recherchés
+    * @return la liste des films trouvés
+    */
     list<MovieDto> findMoviesByYear(
         1: int year
     )

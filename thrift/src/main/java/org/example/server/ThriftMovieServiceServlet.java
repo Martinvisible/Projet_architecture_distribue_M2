@@ -14,7 +14,7 @@ public class ThriftMovieServiceServlet extends ThriftHttpServletTemplate{
     private static TProcessor createProcessor() {
 
         return new MovieService.Processor<MovieService.Iface>(
-                new MovieServiceImpl());
+                new MovieServiceThriftImpl());
 
     }
 
