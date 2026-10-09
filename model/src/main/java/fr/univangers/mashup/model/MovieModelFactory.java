@@ -2,7 +2,7 @@ package fr.univangers.mashup.model;
 
 public class MovieModelFactory {
 
-    private final static String MODEL_CLASS_NAME = "fr.univangers.mashup.model.MovieModelImpl";
+    private static final String MODEL_CLASS_NAME = "fr.univangers.mashup.model.MovieModelImpl";
 
     private static MovieModel service = null;
 

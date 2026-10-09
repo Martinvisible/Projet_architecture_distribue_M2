@@ -18,7 +18,7 @@ public final class PropertyValidator {
 
     public static void validateMandatoryString(String propertyName,
                                                String stringValue) throws InputValidationException {
-        if ( (stringValue == null) || (stringValue.trim().length() == 0) ) {
+        if (stringValue == null || stringValue.isBlank()) {
             throw new InputValidationException("Invalid " + propertyName +
                     " value (it cannot be null neither empty): " +
                     stringValue);
@@ -33,8 +33,8 @@ public final class PropertyValidator {
                 (doubleValue < lowerValidLimit) ||
                 (doubleValue > upperValidLimit)) {
             throw new InputValidationException("Invalid " + propertyName +
-                    " value (it must be gtrater than " + lowerValidLimit +
-                    " and lower than " + upperValidLimit + "): " +
+                    " value (it must be between " + lowerValidLimit +
+                    " and " + upperValidLimit + "): " +
                     doubleValue);
         }
 
