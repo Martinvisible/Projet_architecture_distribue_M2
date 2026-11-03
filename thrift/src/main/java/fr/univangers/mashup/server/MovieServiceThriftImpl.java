@@ -1,4 +1,4 @@
-package org.example.server;
+package fr.univangers.mashup.server;
 
 import fr.univangers.mashup.model.Movie;
 import fr.univangers.mashup.model.MovieModel;
@@ -7,9 +7,9 @@ import fr.univangers.mashup.model.VisualisationInfo;
 import fr.univangers.mashup.model.exceptions.InputValidationException;
 import fr.univangers.mashup.model.exceptions.MovieNotFoundException;
 import org.apache.thrift.TException;
-import org.example.thrift.MovieDto;
-import org.example.thrift.MovieService;
-import org.example.thrift.ServiceMovieNotFoundException;
+import fr.univangers.mashup.thrift.MovieDto;
+import fr.univangers.mashup.thrift.MovieService;
+import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

@@ -1,4 +1,4 @@
-package org.example.server;
+package fr.univangers.mashup.server;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;

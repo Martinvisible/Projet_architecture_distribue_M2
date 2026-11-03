@@ -1,4 +1,4 @@
-namespace java org.example.thrift
+namespace java fr.univangers.mashup.thrift
 
 typedef i32 int
 

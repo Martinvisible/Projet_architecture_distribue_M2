@@ -3,7 +3,7 @@ plugins {
     id "com.linecorp.thrift-gradle-plugin" version "0.6.1"
 }
 
-group = 'org.example'
+group = 'fr.univangers'
 version = '1.0-SNAPSHOT'
 
 repositories {
@@ -37,11 +37,10 @@ compileThrift {
 
 }
 
-sourceSets.main.java.srcDirs += ['$projectDir/generated/java']
-
+sourceSets.main.java.srcDirs += ["$projectDir/generated/java"]
 
 java {
-    sourceCompatibility = '17'
+    sourceCompatibility = '21'
 }
 
 test {
