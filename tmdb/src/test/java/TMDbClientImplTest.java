@@ -1,5 +1,6 @@
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.univangers.mashup.tmdb.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
