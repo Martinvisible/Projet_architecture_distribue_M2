@@ -1,3 +1,5 @@
+package fr.univangers.mashup.tmdb;
+
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.net.MalformedURLException;
@@ -20,7 +22,7 @@ public class TMDbClientImpl implements MovieInformationClient {
         this(apiKey, new HttpJsonFetcher());
     }
 
-    TMDbClientImpl(String apiKey, JsonFetcher jsonFetcher) {
+    public TMDbClientImpl(String apiKey, JsonFetcher jsonFetcher) {
         this.apiKey = apiKey;
         this.jsonFetcher = jsonFetcher;
     }

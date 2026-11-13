@@ -1,3 +1,5 @@
+package fr.univangers.mashup.tmdb;
+
 import io.github.cdimascio.dotenv.Dotenv;
 
 public class MovieInformationClientFactory {

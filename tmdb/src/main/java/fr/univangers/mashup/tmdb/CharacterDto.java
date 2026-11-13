@@ -1,3 +1,5 @@
+package fr.univangers.mashup.tmdb;
+
 import java.net.URL;
 
 public class CharacterDto {

@@ -1,3 +1,5 @@
+import fr.univangers.mashup.tmdb.*;
+
 import java.util.Scanner;
 
 public class TMDbClientManualTest {
@@ -12,7 +14,7 @@ public class TMDbClientManualTest {
             String saisie = scanner.nextLine();
             if(saisie.equalsIgnoreCase("exit")) {return;}
 
-            MovieInfoDto movie = client.findMovieInformation("Inception");
+            MovieInfoDto movie = client.findMovieInformation(saisie);
             System.out.println("Titre : " + movie.getTitle());
             System.out.println("Année : " + movie.getYear());
             System.out.println("Genres : " + movie.getGenre());
