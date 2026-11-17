@@ -5,30 +5,17 @@
          xsi:schemaLocation="http://java.sun.com/xml/ns/j2ee http://java.sun.com/xml/ns/j2ee/web-app_2_4.xsd"
          version="2.4">
 
-
-
-
-
     <!-- Thrift service -->
 
     <servlet>
-        <servlet-name>MovieServiceThriftImpl</servlet-name>
-        <servlet-class>fr.univangers.mashup.server.MovieServiceThriftImpl</servlet-class>
+        <servlet-name>ThriftMovieServiceServlet</servlet-name>
+        <servlet-class>fr.univangers.mashup.server.ThriftMovieServiceServlet</servlet-class>
     </servlet>
 
     <servlet-mapping>
-        <servlet-name>MovieServiceThriftImpl</servlet-name>
-        <url-pattern>/thrift/movie</url-pattern>
+        <servlet-name>ThriftMovieServiceServlet</servlet-name>
+        <url-pattern>/movies</url-pattern>
     </servlet-mapping>
-
-    <!-- General configuration -->
-
-    <session-config>
-        <session-timeout>30</session-timeout>
-    </session-config>
-
-
-    <!-- General configuration -->
 
     <session-config>
         <session-timeout>30</session-timeout>
