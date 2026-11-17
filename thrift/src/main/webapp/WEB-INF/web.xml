@@ -17,8 +17,8 @@
     </servlet>
 
     <servlet-mapping>
-        <servlet-name>ThriftCalculatorServiceServlet</servlet-name>
-        <url-pattern>/thrift/calculator</url-pattern>
+        <servlet-name>MovieServiceThriftImpl</servlet-name>
+        <url-pattern>/thrift/movie</url-pattern>
     </servlet-mapping>
 
     <!-- General configuration -->
