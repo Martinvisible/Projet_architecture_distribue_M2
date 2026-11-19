@@ -1,7 +1,7 @@
 package fr.univangers.mashup.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import fr.univangers.mashup.virtual.service.dto.VirtualServiceMovieDTO;
+import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 import org.apache.hc.client5.http.fluent.Request;
 
 import java.io.IOException;

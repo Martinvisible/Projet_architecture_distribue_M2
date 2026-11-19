@@ -1,4 +1,7 @@
-package fr.univangers.mashup.virtual.service.dto;
+package fr.univangers.mashup.model.dto;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
@@ -15,8 +18,15 @@ public class VirtualServiceMovieDTO {
     private final String visualisationDate;
     private final int points;
 
-    public VirtualServiceMovieDTO(String title, int year, List<String> genres, String posterUrl,
-                                  List<VirtualCharacterDTO> characters, String visualisationDate, int points) {
+    @JsonCreator
+    public VirtualServiceMovieDTO(
+            @JsonProperty("title") String title,
+            @JsonProperty("year") int year,
+            @JsonProperty("genres") List<String> genres,
+            @JsonProperty("posterUrl") String posterUrl,
+            @JsonProperty("characters") List<VirtualCharacterDTO> characters,
+            @JsonProperty("visualisationDate") String visualisationDate,
+            @JsonProperty("points") int points) {
         this.title = title;
         this.year = year;
         this.genres = genres;
