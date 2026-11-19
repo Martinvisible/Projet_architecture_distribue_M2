@@ -1,20 +1,20 @@
 package fr.univangers.mashup.client;
 
 
-import java.time.LocalDate;
+import java.io.IOException;
 import java.util.Scanner;
 
-import fr.univangers.mashup.thrift.MovieDto;
-import org.apache.thrift.TException;
-import fr.univangers.mashup.thrift.MovieService;
-import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
+import fr.univangers.mashup.virtual.service.dto.VirtualServiceMovieDTO;
 
 public class CommandLineClient {
-    private MovieService.Client thriftClient;
     private final Scanner scanner;
+    private final RestServiceClient restClient;
 
     public CommandLineClient() {
-        this.scanner = new Scanner(System.in);
+        String baseUrl = "http://localhost:8080";
+        scanner = new Scanner(System.in);
+        restClient = new RestServiceClient(baseUrl);
+        (new CommandLineClient()).run();
     }
 
     public void run() {
@@ -31,7 +31,8 @@ public class CommandLineClient {
                     this.findMovieInformation();
                     break;
                 case "2":
-                    this.addMovie();
+                    // this.addMovie();
+                    System.out.println("choix d'ajout de film");
                     break;
                 case "0":
                     running = false;
@@ -49,16 +50,14 @@ public class CommandLineClient {
         String title = this.scanner.nextLine();
 
         try {
-            MovieDto movieDto = this.thriftClient.findMovieByTitle(title);
-            System.out.println("titre :" + movieDto.getTitle() + " annee de sortie : " + movieDto.getYear());
-        } catch (ServiceMovieNotFoundException var3) {
-            System.out.println("Movie not found.");
-        } catch (TException e) {
-            System.out.println("Failed to search movie: " + e.getMessage());
+            VirtualServiceMovieDTO movie = restClient.getMovieInformation(title);
+            System.out.println("titre :" + movie.getTitle() + "\n" + "date de sortie : " + movie.getYear());
+        } catch (IOException e) {
+            throw new RuntimeException(e);
         }
     }
 
-    private void addMovie() {
+    /*private void addMovie() {
         System.out.println("Enter movie informations. ");
         System.out.print("Enter movie title: ");
         String title = this.scanner.nextLine();
@@ -101,9 +100,10 @@ public class CommandLineClient {
             System.out.println("Failed to add movie: " + e.getMessage());
         }
 
-    }
+    }*/
 
     public static void main(String[] args) {
-        (new CommandLineClient()).run();
+        CommandLineClient client = new CommandLineClient();
+     client.run();
     }
 }
