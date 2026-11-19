@@ -50,6 +50,7 @@ public class CommandLineClient {
 
         try {
             VirtualServiceMovieDTO movie = restClient.getMovieInformation(title);
+            System.out.println("\n" + " ----------- " + "\n");
             System.out.println("Titre : " + movie.getTitle());
             System.out.println("Année : " + movie.getYear());
             System.out.println("Genres : " + String.join(", ", movie.getGenres()));
@@ -57,6 +58,7 @@ public class CommandLineClient {
             System.out.println("Personnages principaux :");
             movie.getCharacters().stream().limit(5).forEach(c ->
                     System.out.println("  - " + c.getCharacterName() + " : " + c.getActorName()));
+            System.out.println("\n" + " ----------- " + "\n");
         }
         catch (IOException | RuntimeException e) {
             System.out.println("Erreur : " + e.getMessage());

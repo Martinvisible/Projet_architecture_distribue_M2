@@ -8,11 +8,13 @@ group = 'fr.univangers'
 version = '1.0-SNAPSHOT'
 
 // Démarre le service Thrift et VirtualMoviesInformationService dans un même serveur : ./gradlew farmRun
+
 farm {
     httpPort = 8080
     webapp ':thrift'
     webapp ':virtual'
 }
+
 
 repositories {
     mavenCentral()
@@ -24,15 +26,11 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+tasks.matching { it.name == 'farmRun' }.configureEach {
+    dependsOn subprojects.collect { ":${it.name}:jar" }
+}
+
 test {
     useJUnitPlatform()
 }
 
-subprojects {
-    apply plugin: 'java'
-
-    java {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-}
