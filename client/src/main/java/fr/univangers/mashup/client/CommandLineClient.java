@@ -4,7 +4,7 @@ package fr.univangers.mashup.client;
 import java.io.IOException;
 import java.util.Scanner;
 
-import fr.univangers.mashup.virtual.service.dto.VirtualServiceMovieDTO;
+import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 
 public class CommandLineClient {
     private final Scanner scanner;
@@ -14,7 +14,6 @@ public class CommandLineClient {
         String baseUrl = "http://localhost:8080";
         scanner = new Scanner(System.in);
         restClient = new RestServiceClient(baseUrl);
-        (new CommandLineClient()).run();
     }
 
     public void run() {
@@ -51,9 +50,16 @@ public class CommandLineClient {
 
         try {
             VirtualServiceMovieDTO movie = restClient.getMovieInformation(title);
-            System.out.println("titre :" + movie.getTitle() + "\n" + "date de sortie : " + movie.getYear());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            System.out.println("Titre : " + movie.getTitle());
+            System.out.println("Année : " + movie.getYear());
+            System.out.println("Genres : " + String.join(", ", movie.getGenres()));
+            System.out.println("Vu le : " + movie.getVisualisationDate() + " (note : " + movie.getPoints() + "/10)");
+            System.out.println("Personnages principaux :");
+            movie.getCharacters().stream().limit(5).forEach(c ->
+                    System.out.println("  - " + c.getCharacterName() + " : " + c.getActorName()));
+        }
+        catch (IOException | RuntimeException e) {
+            System.out.println("Erreur : " + e.getMessage());
         }
     }
 
@@ -104,6 +110,6 @@ public class CommandLineClient {
 
     public static void main(String[] args) {
         CommandLineClient client = new CommandLineClient();
-     client.run();
+        client.run();
     }
 }

@@ -1,6 +1,6 @@
 package fr.univangers.mashup.virtual.service;
 
-import fr.univangers.mashup.virtual.service.dto.VirtualServiceMovieDTO;
+import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 import fr.univangers.mashup.virtual.service.exception.ExternalServiceRestException;
 import fr.univangers.mashup.virtual.service.exception.InputValidationRestException;
 import fr.univangers.mashup.virtual.service.exception.MovieNotFoundRestException;

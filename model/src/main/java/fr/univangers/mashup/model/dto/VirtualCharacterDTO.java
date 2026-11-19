@@ -1,4 +1,7 @@
-package fr.univangers.mashup.virtual.service.dto;
+package fr.univangers.mashup.model.dto;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class VirtualCharacterDTO {
 
@@ -9,8 +12,15 @@ public class VirtualCharacterDTO {
     private final String deathday;
     private final String placeOfBirth;
 
-    public VirtualCharacterDTO(String characterName, String actorName, String pictureUrl,
-                               String birthday, String deathday, String placeOfBirth) {
+    @JsonCreator
+    public VirtualCharacterDTO(
+            @JsonProperty("characterName") String characterName,
+            @JsonProperty("actorName") String actorName,
+            @JsonProperty("pictureUrl") String pictureUrl,
+            @JsonProperty("birthday") String birthday,
+            @JsonProperty("deathday") String deathday,
+            @JsonProperty("placeOfBirth") String placeOfBirth
+    ) {
         this.characterName = characterName;
         this.actorName = actorName;
         this.pictureUrl = pictureUrl;

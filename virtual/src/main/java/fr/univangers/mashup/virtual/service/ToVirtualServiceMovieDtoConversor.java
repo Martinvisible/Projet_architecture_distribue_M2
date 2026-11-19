@@ -1,5 +1,7 @@
-package fr.univangers.mashup.virtual.service.dto;
+package fr.univangers.mashup.virtual.service;
 
+import fr.univangers.mashup.model.dto.VirtualCharacterDTO;
+import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 import fr.univangers.mashup.thrift.MovieDto;
 import fr.univangers.mashup.tmdb.CharacterDto;
 import fr.univangers.mashup.tmdb.MovieInfoDto;

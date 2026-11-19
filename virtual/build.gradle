@@ -6,30 +6,25 @@ plugins {
     id 'org.gretty'
 }
 
-group = 'fr.univangers'
-version = '1.0-SNAPSHOT'
-
-java {
-    sourceCompatibility = '21'
-}
-
-repositories {
-    mavenCentral()
-}
-
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
-    providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
+    developmentOnly 'org.springframework.boot:spring-boot-starter-tomcat'
 
-    // Les modules thrift et tmdb apportent chacun leur propre implémentation de logs (SLF4J).
-    // On ne garde que celle de Spring Boot (Logback) : avec plusieurs implémentations, SLF4J
-    // prend la première trouvée et Spring Boot refuse de démarrer si ce n'est pas Logback.
     implementation(project(':thrift')) {
         exclude group: 'org.slf4j', module: 'slf4j-reload4j'
     }
     implementation(project(':tmdb')) {
         exclude group: 'org.slf4j', module: 'slf4j-nop'
     }
-
+    implementation project(':model')
     implementation 'org.apache.thrift:libthrift:0.19.0'
+}
+
+
+group = 'fr.univangers'
+version = '1.0-SNAPSHOT'
+
+
+repositories {
+    mavenCentral()
 }
