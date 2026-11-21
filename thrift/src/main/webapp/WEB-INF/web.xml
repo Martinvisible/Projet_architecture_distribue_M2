@@ -9,7 +9,7 @@
 
     <servlet>
         <servlet-name>ThriftMovieServiceServlet</servlet-name>
-        <servlet-class>fr.univangers.mashup.server.ThriftMovieServiceServlet</servlet-class>
+        <servlet-class>fr.univangers.mashup.thrift.service.ThriftMovieServiceServlet</servlet-class>
     </servlet>
 
     <servlet-mapping>

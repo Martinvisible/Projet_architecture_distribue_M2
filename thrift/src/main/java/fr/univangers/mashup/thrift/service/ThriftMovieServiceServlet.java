@@ -1,10 +1,11 @@
-package fr.univangers.mashup.server;
+package fr.univangers.mashup.thrift.service;
 
+import fr.univangers.mashup.thrift.MovieService;
 import org.apache.thrift.TProcessor;
 import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.protocol.TProtocolFactory;
-import fr.univangers.mashup.thrift.MovieService;
-public class ThriftMovieServiceServlet extends ThriftHttpServletTemplate{
+
+public class ThriftMovieServiceServlet extends ThriftHttpServletTemplate {
 
 
     public ThriftMovieServiceServlet() {
