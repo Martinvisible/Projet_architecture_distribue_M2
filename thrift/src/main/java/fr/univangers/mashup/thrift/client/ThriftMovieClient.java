@@ -1,10 +1,8 @@
-package fr.univangers.mashup.virtual.service;
+package fr.univangers.mashup.thrift.client;
 
 import fr.univangers.mashup.thrift.MovieDto;
 import fr.univangers.mashup.thrift.MovieService;
 import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
-import fr.univangers.mashup.virtual.service.exception.ExternalServiceRestException;
-import fr.univangers.mashup.virtual.service.exception.MovieNotFoundRestException;
 import org.apache.thrift.TException;
 import org.apache.thrift.protocol.TBinaryProtocol;
 import org.apache.thrift.transport.THttpClient;
@@ -21,14 +19,18 @@ public class ThriftMovieClient {
         this.serviceUrl = serviceUrl;
     }
 
-    public MovieDto findMovieByTitle(String title) throws MovieNotFoundRestException, ExternalServiceRestException {
+    public MovieDto findMovieByTitle(String title) throws ServiceMovieNotFoundException, TException {
         try (THttpClient transport = new THttpClient(serviceUrl)) {
             MovieService.Client client = new MovieService.Client(new TBinaryProtocol(transport));
             return client.findMovieByTitle(title);
-        } catch (ServiceMovieNotFoundException e) {
-            throw new MovieNotFoundRestException("Film \"" + title + "\" pas trouvé dans Thrift");
-        } catch (TException e) {
-            throw new ExternalServiceRestException("Thrift movie service", e);
         }
     }
+
+    public void addMovie(MovieDto movie) throws TException {
+        try (THttpClient transport = new THttpClient(serviceUrl)) {
+            MovieService.Client client = new MovieService.Client(new TBinaryProtocol(transport));
+            client.addMovie(movie);
+        }
+    }
+
 }

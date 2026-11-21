@@ -2,18 +2,24 @@ package fr.univangers.mashup.client;
 
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.Scanner;
 
 import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
+import fr.univangers.mashup.thrift.MovieDto;
+import fr.univangers.mashup.thrift.client.ThriftMovieClientFactory;
+import fr.univangers.mashup.thrift.client.ThriftMovieClient;
+import org.apache.thrift.TException;
 
 public class CommandLineClient {
     private final Scanner scanner;
     private final RestServiceClient restClient;
-
+    private final ThriftMovieClient thriftClient;
     public CommandLineClient() {
         String baseUrl = "http://localhost:8080";
         scanner = new Scanner(System.in);
         restClient = new RestServiceClient(baseUrl);
+        thriftClient = ThriftMovieClientFactory.getClient();
     }
 
     public void run() {
@@ -30,8 +36,7 @@ public class CommandLineClient {
                     this.findMovieInformation();
                     break;
                 case "2":
-                    // this.addMovie();
-                    System.out.println("choix d'ajout de film");
+                    this.addMovie();
                     break;
                 case "0":
                     running = false;
@@ -50,7 +55,7 @@ public class CommandLineClient {
 
         try {
             VirtualServiceMovieDTO movie = restClient.getMovieInformation(title);
-            System.out.println("\n" + " ----------- " + "\n");
+            System.out.println("\n-----------");
             System.out.println("Titre : " + movie.getTitle());
             System.out.println("Année : " + movie.getYear());
             System.out.println("Genres : " + String.join(", ", movie.getGenres()));
@@ -58,14 +63,14 @@ public class CommandLineClient {
             System.out.println("Personnages principaux :");
             movie.getCharacters().stream().limit(5).forEach(c ->
                     System.out.println("  - " + c.getCharacterName() + " : " + c.getActorName()));
-            System.out.println("\n" + " ----------- " + "\n");
+            System.out.println("-----------\n");
         }
         catch (IOException | RuntimeException e) {
             System.out.println("Erreur : " + e.getMessage());
         }
     }
 
-    /*private void addMovie() {
+    private void addMovie() {
         System.out.println("Enter movie informations. ");
         System.out.print("Enter movie title: ");
         String title = this.scanner.nextLine();
@@ -76,7 +81,7 @@ public class CommandLineClient {
             String yearString = this.scanner.nextLine();
 
             try {
-                year = Integer.parseInt(yearString);
+                year = Short.parseShort(yearString);
                 break;
             } catch (NumberFormatException var8) {
                 System.out.print("Wrong year format, try again.");
@@ -89,7 +94,7 @@ public class CommandLineClient {
             String ratingString = this.scanner.nextLine();
 
             try {
-                rating = Integer.parseInt(ratingString);
+                rating = Short.parseShort(ratingString);
                 if (rating >= 0 && rating <= 10) {
                     break;
                 }
@@ -104,11 +109,12 @@ public class CommandLineClient {
 
         try {
             this.thriftClient.addMovie(movieDto);
-        } catch (TException e) {
+        }
+        catch (TException e) {
             System.out.println("Failed to add movie: " + e.getMessage());
         }
 
-    }*/
+    }
 
     public static void main(String[] args) {
         CommandLineClient client = new CommandLineClient();

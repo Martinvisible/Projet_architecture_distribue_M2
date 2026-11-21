@@ -1,4 +1,4 @@
-package fr.univangers.mashup.virtual.service;
+package fr.univangers.mashup.thrift.client;
 
 import java.io.IOException;
 import java.io.InputStream;

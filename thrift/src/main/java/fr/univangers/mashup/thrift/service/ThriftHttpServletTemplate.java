@@ -1,4 +1,4 @@
-package fr.univangers.mashup.server;
+package fr.univangers.mashup.thrift.service;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;

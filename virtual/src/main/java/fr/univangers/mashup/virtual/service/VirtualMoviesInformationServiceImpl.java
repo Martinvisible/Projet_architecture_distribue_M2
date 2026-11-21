@@ -1,6 +1,8 @@
 package fr.univangers.mashup.virtual.service;
 
 import fr.univangers.mashup.thrift.MovieDto;
+import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
+import fr.univangers.mashup.thrift.client.ThriftMovieClientFactory;
 import fr.univangers.mashup.tmdb.MovieInfoDto;
 import fr.univangers.mashup.tmdb.MovieInfoNotFoundException;
 import fr.univangers.mashup.tmdb.MovieInformationClient;
@@ -9,6 +11,7 @@ import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 import fr.univangers.mashup.virtual.service.exception.ExternalServiceRestException;
 import fr.univangers.mashup.virtual.service.exception.InputValidationRestException;
 import fr.univangers.mashup.virtual.service.exception.MovieNotFoundRestException;
+import org.apache.thrift.TException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,14 +28,22 @@ public class VirtualMoviesInformationServiceImpl implements VirtualMoviesInforma
     @RequestMapping(value = "/movies", method = RequestMethod.GET)
     public VirtualServiceMovieDTO findMovieInformation(@RequestParam(name = "title", defaultValue = "") String title)
             throws InputValidationRestException, MovieNotFoundRestException, ExternalServiceRestException {
+
         if (title.isBlank()) {
-            throw new InputValidationRestException("Le titre ne doit pas être vide");
+            throw new InputValidationRestException("Empty title");
         }
-        MovieDto modelMovie = ThriftMovieClientFactory.getClient().findMovieByTitle(title);
+        MovieDto modelMovie;
+        try {
+            modelMovie = ThriftMovieClientFactory.getClient().findMovieByTitle(title);
+        } catch (ServiceMovieNotFoundException e) {
+            throw new MovieNotFoundRestException(e.getMessage());
+        }
+        catch (TException e) {
+            throw new ExternalServiceRestException("Thrift service", e.getCause());
+        }
         MovieInfoDto movieInfo = findTmdbInformation(title);
         return ToVirtualServiceMovieDtoConversor.toVirtualServiceMovieDto(movieInfo, modelMovie);
     }
-
     private MovieInfoDto findTmdbInformation(String title) throws MovieNotFoundRestException, ExternalServiceRestException {
         MovieInformationClient tmdbClient = MovieInformationClientFactory.getClient();
         try {
