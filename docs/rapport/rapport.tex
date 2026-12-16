@@ -10,7 +10,6 @@
 \usepackage[hidelinks]{hyperref}
 
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\acompleter}[1]{\textcolor{red}{[À compléter : #1]}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \emergencystretch=4em
 \lstset{basicstyle=\ttfamily\small,frame=single,framerule=.3pt,rulecolor=\color{gray},columns=fullflexible,keepspaces=true}
@@ -39,41 +38,28 @@
 }
 
 \title{Mashup de services de films\\[4pt]\large Rapport de projet --- Architecture distribuée, Master 2}
-\author{\acompleter{noms des trois membres du groupe}}
+\author{Martin, Lilian Saudreau et Tino Dolbeau}
 \date{Décembre 2026}
 
 \begin{document}
 \maketitle
 
 \noindent Dépôt : \url{https://github.com/Martinvisible/Projet_architecture_distribue_M2}\\
-Version à évaluer : \acompleter{lien vers le tag ou la release}
+Version à évaluer : \url{https://github.com/Martinvisible/Projet_architecture_distribue_M2/releases/tag/v1.0}
 
+\setcounter{tocdepth}{1}
 \tableofcontents
-\clearpage
 
 % =====================================================================
 \section{Architecture globale}
 
-L'application combine les films vus et notés par un utilisateur avec les informations publiques de TMDb (\emph{The Movie Database}). Elle est découpée en cinq sous-projets Gradle.
+Le projet comporte cinq modules Gradle : \code{model}, \code{thrift}, \code{tmdb}, \code{virtual} et \code{client}. Les services \code{thrift} et \code{virtual} sont déployés sur le même serveur, mais ils communiquent uniquement en HTTP. On pourrait donc les installer sur deux machines différentes.
 
-\begin{table}[H]\centering
-\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
-Module & Rôle \\\midrule
-\code{model} & Films vus, avec leur date de visionnage et leur note. Les données sont gardées en mémoire. \\
-\code{thrift} & Service web Thrift qui expose le modèle, et client pour l'appeler. \\
-\code{tmdb} & Client de l'API REST de TMDb. \\
-\code{virtual} & Service REST (Spring Boot) qui fusionne les informations de Thrift et de TMDb. \\
-\code{client} & Client en ligne de commande. \\\bottomrule
-\end{tabularx}
-\end{table}
+\subsection{Service VirtualMoviesInformationService}
 
-Deux applications web sont déployées sur le même serveur : \code{/thrift} et \code{/virtual}. Elles ne partagent aucun objet : \code{virtual} n'accède au modèle qu'à travers le service Thrift, en HTTP. Elles pourraient donc être installées sur deux machines différentes en changeant l'URL du service Thrift.
+Le service cache à ses utilisateurs l'existence de deux sources de données. Il obtient ses clients par des fabriques et ignore donc comment ils sont construits (figure~\ref{fig:global}).
 
-\subsection{Abstractions du service VirtualMoviesInformationService}
-
-La figure~\ref{fig:global} montre les dépendances entre les abstractions principales. Le service est une \emph{façade} : il cache à ses utilisateurs l'existence de deux sources de données. Il obtient ses deux clients par des \emph{fabriques} et ignore donc comment ils sont construits et configurés.
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml]
 % virtual
@@ -133,11 +119,11 @@ La figure~\ref{fig:global} montre les dépendances entre les abstractions princi
 \caption{Principales abstractions utilisées par \code{VirtualMoviesInformationService}.}\label{fig:global}
 \end{figure}
 
-\subsection{Composants du client}
+\subsection{Client}
 
-Le client (figure~\ref{fig:client-global}) sépare l'interaction avec l'utilisateur (\code{CommandLineClient}) des accès aux services. La recherche passe par le service REST et l'ajout d'un film par le service Thrift. Le client ne manipule que des objets de transfert (DTO).
+\code{CommandLineClient} gère l'interaction avec l'utilisateur et délègue les appels distants à une classe par service (figure~\ref{fig:client-global}).
 
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{tikzpicture}[uml]
 \node[class] (cl) at (0,0) {\umln{\nom{CommandLineClient}}};
 \node[class] (r) at (-4.2,-1.8) {\umln{\nom{RestServiceClient}}};
@@ -157,9 +143,11 @@ Le client (figure~\ref{fig:client-global}) sépare l'interaction avec l'utilisat
 
 \subsection{Traitement de findMovieInformation}
 
-La figure~\ref{fig:sequence} décrit une recherche réussie. Le modèle est interrogé en premier : il répond plus vite que TMDb et, si le film n'y figure pas, l'appel à TMDb est inutile.
+Le service interroge d'abord le modèle (figure~\ref{fig:sequence}), car l'appel à TMDb est inutile si le film n'y figure pas.
 
-\begin{figure}[htbp]\centering
+Le service ne renvoie que les films présents dans le modèle. Un film connu de TMDb mais jamais vu par l'utilisateur donne une erreur 404, car il n'a ni date de visionnage ni note à combiner.
+
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml,msg/.style={-{Triangle[length=2mm,width=1.6mm]}},ret/.style={dashed,->},
   m/.style={above,inner sep=1.5pt}]
@@ -193,28 +181,20 @@ La figure~\ref{fig:sequence} décrit une recherche réussie. Le modèle est inte
 \draw[ret] (3.9,-14.2)--node[m]{200, film en JSON}(0,-14.2);
 \end{tikzpicture}
 \end{large-uml}
-\caption{Séquence d'un appel réussi à \code{findMovieInformation}. Les fabriques et la classe de conversion ne sont pas représentées.}\label{fig:sequence}
+\caption{Séquence d'un appel réussi à \code{findMovieInformation}.}\label{fig:sequence}
 \end{figure}
-
-En cas d'échec, le traitement s'arrête et l'erreur est traduite en code HTTP (voir la section~\ref{sec:virtual}).
 
 % =====================================================================
 \section{Module model}
 
-\subsection{Structure}
-\begin{table}[H]\centering
-\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
-Paquet (\code{fr.univangers.mashup.model}) & Contenu \\\midrule
-\emph{racine} & Interface du modèle, sa fabrique, son implémentation et les entités \code{Movie} et \code{VisualisationInfo}. \\
-\code{exceptions} & \code{MovieNotFoundException} et \code{InputValidationException}. \\
-\code{utils} & Validation des données et constantes (première année acceptée, bornes de la note). \\
-\code{dto} & Objets échangés entre le service REST et ses clients. \\\bottomrule
-\end{tabularx}
-\end{table}
+\begin{itemize}[nosep]
+\item \code{fr.univangers.mashup.model} : interface du modèle, fabrique, implémentation et entités
+\item \code{exceptions} : film introuvable et données invalides
+\item \code{utils} : validation des données
+\item \code{dto} : objets échangés entre le service REST et le client
+\end{itemize}
 
-\subsection{Conception}
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml]
 \node[class] (mm) at (0,0) {\uml{\itf{MovieModel}}{}{+ addMovie(title: String, year: short, visualisationDate: LocalDate, score: int)\\+ findMovieByTitle(title: String): Movie\\+ findMoviesByYear(year: short): List<Movie>}};
@@ -233,34 +213,21 @@ Paquet (\code{fr.univangers.mashup.model}) & Contenu \\\midrule
 \end{tikzpicture}
 \end{large-uml}
 \caption{Architecture du module \code{model}.}
+\label{fig:model}
 \end{figure}
 
-\begin{itemize}[nosep]
-\item \textbf{Fabrique et singleton.} \code{MovieModelFactory.getModel()} renvoie toujours la même instance, et l'implémentation est choisie à un seul endroit.
-\item \textbf{Chargement.} Les films sont lus dans \code{movies\_100.json} par un bloc \code{static} de \code{MovieModelImpl}.
-\item \textbf{Identifiant.} Le titre identifie un film, sans tenir compte de la casse. Ajouter un film déjà présent met à jour son année, sa date de visionnage et sa note.
-\item \textbf{Un seul visionnage par film.} Nous conservons uniquement le dernier visionnage, alors que la figure~1 du sujet autorise une multiplicité multiple. Ce choix découle de la règle de mise à jour de \code{addMovie}, qui remplace le contenu d'un film existant.
-\item \textbf{Recherche par année.} \code{findMoviesByYear} porte sur l'année de visionnage, pas sur l'année de sortie.
-\item \textbf{Validation.} \code{addMovie} refuse un titre vide, une note hors de l'intervalle 0--10 et des années incohérentes, avec une \code{InputValidationException}.
-\item \textbf{Accès simultanés.} Le serveur traite plusieurs requêtes en parallèle : les accès à la liste sont synchronisés, et un film est remplacé plutôt que modifié.
-\end{itemize}
+Nous avons ajouté une validation qui refuse les titres vides, les notes hors limites et les années incohérentes. La recherche par titre ne tient pas compte de la casse.
 
 % =====================================================================
 \section{Module thrift}
 
-\subsection{Structure}
-\begin{table}[H]\centering
-\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
-Paquet (\code{fr.univangers.mashup.thrift}) & Contenu \\\midrule
-\emph{racine} & Code généré à partir de \code{movie.thrift} : \code{MovieService}, \code{MovieDto} et les exceptions. \\
-\code{service} & Implémentation du service et servlets qui le publient en HTTP. \\
-\code{client} & Client du service et sa fabrique, utilisés par \code{virtual} et \code{client}. \\\bottomrule
-\end{tabularx}
-\end{table}
+\begin{itemize}[nosep]
+\item \code{fr.univangers.mashup.thrift} : code généré à partir de \code{movie.thrift}
+\item \code{service} : implémentation du service et servlets qui le publient
+\item \code{client} : client du service et sa fabrique, partagés par \code{virtual} et \code{client}
+\end{itemize}
 
-\subsection{Conception}
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml]
 \node[class] (if) at (0,0) {\uml{\itf{MovieService.Iface}}{}{+ addMovie(movie: MovieDto)\\+ findMovieByTitle(title: String): MovieDto\\+ findMoviesByYear(year: int): List<MovieDto>}};
@@ -288,24 +255,17 @@ Paquet (\code{fr.univangers.mashup.thrift}) & Contenu \\\midrule
 \end{tikzpicture}
 \end{large-uml}
 \caption{Architecture du module \code{thrift}.}
+\label{fig:thrift}
 \end{figure}
 
-\begin{itemize}[nosep]
-\item \textbf{Publication.} Le service est exposé en HTTP par une servlet, avec le protocole binaire de Thrift. \code{ThriftHttpServletTemplate} contient la partie réutilisable ; \code{ThriftMovieServiceServlet} en hérite et fournit seulement le service et le protocole.
-\item \textbf{Conversion.} \code{MovieDto} et \code{Movie} sont incompatibles : date sous forme de texte et structure à plat pour le premier. \code{MovieServiceThriftImpl} fait la conversion dans les deux sens.
-\item \textbf{Erreurs.} Les exceptions du modèle sont traduites en exceptions Thrift, pour que l'appelant en reçoive la cause. Nous avons ajouté \code{ServiceInputValidationException} au diagramme du sujet : sans elle, un ajout refusé passerait inaperçu.
-\item \textbf{Client.} \code{ThriftMovieClient} cache le transport. L'URL du service est lue dans \code{application.properties}.
-\end{itemize}
+\code{MovieServiceThriftImpl} convertit les objets du modèle en DTO, et inversement. Nous avons ajouté \code{ServiceInputValidationException}, pour que l'utilisateur sache pourquoi un ajout est refusé.
 
 % =====================================================================
 \section{Module tmdb}
 
-\subsection{Structure}
-Le module tient dans le seul paquet \code{fr.univangers.mashup.tmdb}, qui contient l'interface du client, sa fabrique, son implémentation, l'accès HTTP, les DTO et l'exception.
+Ce module contient un seul paquet, \code{fr.univangers.mashup.tmdb}, qui regroupe le client et sa fabrique, l'accès HTTP, les DTO et l'exception.
 
-\subsection{Conception}
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml]
 \node[class] (ci) at (0,0) {\uml{\itf{MovieInformationClient}}{}{+ findMovieInformation(title: String): MovieInfoDto\\+ findMovieInformation(title: String, year: int): MovieInfoDto}};
@@ -326,32 +286,25 @@ Le module tient dans le seul paquet \code{fr.univangers.mashup.tmdb}, qui contie
 \end{tikzpicture}
 \end{large-uml}
 \caption{Architecture du module \code{tmdb}.}
+\label{fig:tmdb}
 \end{figure}
 
 \begin{itemize}[nosep]
-\item \textbf{Combinaison des requêtes.} Une recherche par titre donne l'identifiant du film ; les genres, le casting et la biographie de chaque acteur sont ensuite demandés séparément.
-\item \textbf{Films homonymes.} Nous avons ajouté une recherche par titre et année. Le service connaît déjà l'année grâce à Thrift : elle permet de choisir le bon film parmi les résultats.
-\item \textbf{Casting limité.} Chaque acteur coûte une requête. Seuls les dix premiers rôles sont demandés, pour garder un temps de réponse raisonnable.
-\item \textbf{Accès HTTP isolé.} \code{TMDbClientImpl} dépend de l'interface \code{JsonFetcher}. Les tests lui fournissent de fausses réponses et s'exécutent sans réseau.
-\item \textbf{Clé d'API.} Elle est lue dans un fichier \code{.env}, absent du dépôt.
+\item \textbf{Films homonymes.} Nous avons ajouté une recherche par titre et année pour choisir le bon film quand plusieurs portent le même titre. Le modèle fournit l'année.
+\item \textbf{Casting limité.} Il faut une requête par acteur, donc nous récupérons seulement les dix premiers rôles.
+\item \textbf{Accès HTTP isolé.} \code{TMDbClientImpl} récupère ses données à travers l'interface \code{JsonFetcher}.
 \end{itemize}
 
 % =====================================================================
 \section{Module virtual}\label{sec:virtual}
 
-\subsection{Structure}
-\begin{table}[H]\centering
-\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
-Paquet (\code{fr.univangers.mashup.virtual}) & Contenu \\\midrule
-\emph{racine} & Classe de démarrage Spring Boot. \\
-\code{service} & Interface du service, son implémentation REST et la conversion vers le DTO commun. \\
-\code{service.exception} & Exceptions associées aux codes HTTP. \\\bottomrule
-\end{tabularx}
-\end{table}
+\begin{itemize}[nosep]
+\item \code{fr.univangers.mashup.virtual} : démarrage de Spring Boot
+\item \code{service} : interface du service, implémentation REST et conversion vers le DTO commun
+\item \code{service.exception} : exceptions associées aux codes HTTP
+\end{itemize}
 
-\subsection{Conception}
-
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \begin{large-uml}
 \begin{tikzpicture}[uml]
 \node[class] (vs) at (0,0) {\uml{\itf{VirtualMoviesInformationService}}{}{+ findMovieInformation(title: String): VirtualServiceMovieDTO}};
@@ -375,95 +328,56 @@ Paquet (\code{fr.univangers.mashup.virtual}) & Contenu \\\midrule
 \end{tikzpicture}
 \end{large-uml}
 \caption{Architecture du module \code{virtual}. Les deux DTO sont définis dans le paquet \code{model.dto}.}
+\label{fig:virtual}
 \end{figure}
 
-Le service publie \code{GET /virtual/movies?title=\dots}, qui répond en JSON. Le titre, l'année, les genres, l'affiche et les personnages viennent de TMDb. Seules la date de visionnage et la note viennent de Thrift : aucune information n'est donc dupliquée.
+Le DTO commun contient la date de visionnage et la note fournies par Thrift, ainsi que les informations du film fournies par TMDb. Le tableau suivant donne le code HTTP renvoyé pour chaque erreur.
 
 \begin{table}[H]\centering
-\caption{Correspondance entre erreurs et codes HTTP.}
-\begin{tabularx}{\textwidth}{@{}llL@{}}\toprule
-Code & Exception & Situation \\\midrule
-400 & \code{InputValidationRestException} & Le titre est absent ou vide. \\
-404 & \code{MovieNotFoundRestException} & Le film n'est pas dans le modèle, ou TMDb ne le connaît pas. \\
-502 & \code{ExternalServiceRestException} & Le service Thrift ou TMDb est injoignable ou a renvoyé une erreur. \\\bottomrule
-\end{tabularx}
+\begin{tabular}{@{}ll@{}}\toprule
+Code & Situation \\\midrule
+400 & Titre absent ou vide \\
+404 & Film absent du modèle ou inconnu de TMDb \\
+502 & Service Thrift ou TMDb indisponible \\\bottomrule
+\end{tabular}
 \end{table}
 
 % =====================================================================
 \section{Module client}
 
-\subsection{Structure}
-Le module tient dans le paquet \code{fr.univangers.mashup.client}. Il réutilise \code{ThriftMovieClient}, du module \code{thrift}, et les DTO du service REST.
-
-\subsection{Conception}
-
-\begin{figure}[htbp]\centering
-\begin{large-uml}
-\begin{tikzpicture}[uml]
-\node[class] (cl) at (0,0) {\uml{\nom{CommandLineClient}}{}{+ run()\\-- findMovieInformation()\\-- addMovie()}};
-\node[class] (r) at (-8,0) {\uml{\nom{RestServiceClient}}{-- baseUrl: String}{+ getMovieInformation(title: String): VirtualServiceMovieDTO}};
-\node[class] (t) at (7,0) {\uml{thrift::\nom{ThriftMovieClient}}{}{+ findMovieByTitle(title: String): MovieDto\\+ addMovie(movie: MovieDto)}};
-\draw[assoc] (cl)--node[above,lab]{restClient}(r);
-\draw[assoc] (cl)--node[above,lab]{thriftClient}(t);
-\end{tikzpicture}
-\end{large-uml}
-\caption{Architecture du module \code{client}.}
-\end{figure}
-
-Le menu propose deux opérations :
-\begin{itemize}[nosep]
-\item \textbf{Rechercher un film.} Le client affiche le titre, l'année, les genres, la date de visionnage, la note et les cinq premiers personnages avec leurs acteurs.
-\item \textbf{Ajouter un film.} Le client contrôle le format de l'année et de la note, utilise la date du jour comme date de visionnage, puis affiche la confirmation ou la raison du refus.
-\end{itemize}
-Les erreurs des services sont affichées sans interrompre le programme.
+Ce module contient un seul paquet, \code{fr.univangers.mashup.client}, présenté dans la figure~\ref{fig:client-global}. Il réutilise le client du module \code{thrift}. Quand l'utilisateur ajoute un film, le client utilise la date du jour comme date de visionnage.
 
 % =====================================================================
 \section{Compilation et installation}
 
-\subsection{Prérequis}
-\begin{itemize}[nosep]
-\item JDK 21. Gradle n'a pas besoin d'être installé : le projet fournit \code{gradlew}.
-\item Le compilateur Thrift 0.19.0 dans \code{/usr/bin/thrift}. Un autre chemin se règle dans \code{thrift/build.gradle}.
-\item Une clé d'API TMDb et un accès à Internet.
-\item Le port 8080 libre.
-\end{itemize}
+Prérequis : JDK 21, Thrift 0.19.0 dans \code{/usr/bin/thrift}, une clé d'API TMDb et le port 8080 libre.
 
-\subsection{Étapes}
 \begin{enumerate}
 \item À la racine du projet, créer un fichier \code{.env} contenant la clé TMDb :
 \begin{lstlisting}
 TMDB_API_KEY=votre_cle
 \end{lstlisting}
-\item Compiler le projet et lancer les tests :
+\item Compiler le projet :
 \begin{lstlisting}
 ./gradlew build
 \end{lstlisting}
-\item Démarrer les deux services, et laisser ce terminal ouvert :
+\item Démarrer les services et laisser ce terminal ouvert :
 \begin{lstlisting}
 ./gradlew farmRun
 \end{lstlisting}
-\item Quand le message \og Press any key to stop the server \fg{} apparaît, lancer le client dans un second terminal :
+\item Quand le serveur affiche \og Press any key to stop the server \fg{}, lancer le client dans un second terminal :
 \begin{lstlisting}
 ./gradlew -q --console=plain :client:run
 \end{lstlisting}
 \end{enumerate}
 
-Le service REST peut aussi être appelé directement :
-\begin{lstlisting}
-curl "http://localhost:8080/virtual/movies?title=The+Godfather"
-\end{lstlisting}
-
 % =====================================================================
 \section{Problèmes connus}
 
-\begin{itemize}
-\item Les films ajoutés sont perdus à l'arrêt du serveur, car le modèle est gardé en mémoire.
-\item Si le fichier \code{.env} ou la clé TMDb manque, le service répond 500 au lieu d'un code plus précis.
-\item Si aucun résultat de TMDb ne correspond à l'année du film, le premier résultat est retenu. Il peut s'agir d'un autre film.
-\item Les appels à TMDb se font l'un après l'autre et sans délai maximal propre. Si TMDb est très lent, le client abandonne au bout de dix secondes.
-\item \code{movies\_100.json} contient des notes décimales, arrondies au chargement car le modèle utilise des notes entières. Il contient aussi 33 films dont la date de visionnage est en 2027 : les règles de validation ne s'appliquent qu'aux films ajoutés.
-\item L'adresse des services (\code{localhost:8080}) est écrite dans le code du client et dans \code{application.properties} : changer de port impose de recompiler.
-\item Le client affiche des avertissements \code{log4j:WARN} à la première recherche. Ils sont sans conséquence.
+\begin{itemize}[nosep]
+\item Les films ajoutés sont perdus à l'arrêt du serveur.
+\item Si aucun résultat de TMDb ne correspond à l'année du film, le service garde le premier, qui peut être un autre film.
+\item Le client abandonne au bout de dix secondes si TMDb est trop lent.
 \end{itemize}
 
 \end{document}
