@@ -16,8 +16,11 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
+/**
+ * La liste des films est partagée entre toutes les requêtes du serveur :
+ * ses accès sont synchronisés, et un film de la liste n'est jamais modifié mais remplacé.
+ */
 public class MovieModelImpl implements MovieModel{
 
     private static final List<Movie> listMovies;
@@ -47,32 +50,52 @@ public class MovieModelImpl implements MovieModel{
     public void addMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException {
         // vérification de la validité
         validateAddingMovie(title, year, visualisationDate, score);
-        try {
-            Movie movie = findMovieByTitle(title);
-            // si le film existe déjà on met simplement à jour la review
-            movie.setVisualisationInfo(new VisualisationInfo(visualisationDate, score));
-        } catch (MovieNotFoundException e) {
-            // S'il n'existe pas on l'ajoute à la liste
-            listMovies.add(new Movie(title, year, new VisualisationInfo(visualisationDate, score)));
+        VisualisationInfo visualisationInfo = new VisualisationInfo(visualisationDate, score);
+        synchronized (listMovies) {
+            int index = indexOfTitle(title);
+            if (index >= 0) {
+                // si le film existe déjà on met simplement à jour la review
+                Movie movie = listMovies.get(index);
+                listMovies.set(index, new Movie(movie.getTitle(), movie.getYear(), visualisationInfo));
+            } else {
+                // S'il n'existe pas on l'ajoute à la liste
+                listMovies.add(new Movie(title, year, visualisationInfo));
+            }
         }
     }
 
     @Override
     public Movie findMovieByTitle(String title) throws MovieNotFoundException {
-        for (Movie movie : listMovies) {
-            if (Objects.equals(movie.getTitle(), title)) {
-                return movie;
+        synchronized (listMovies) {
+            int index = indexOfTitle(title);
+            if (index >= 0) {
+                return listMovies.get(index);
             }
         }
         throw new MovieNotFoundException(title);
     }
 
+    /**
+     * À appeler en détenant le verrou sur listMovies.
+     * @return la position du film dans la liste, ou -1 s'il n'y est pas
+     */
+    private int indexOfTitle(String title) {
+        for (int i = 0; i < listMovies.size(); i++) {
+            if (listMovies.get(i).getTitle().equalsIgnoreCase(title)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     @Override
     public List<Movie> findMoviesByYear(short year) {
         List<Movie> result = new ArrayList<>();
-        for (Movie movie : listMovies) {
-            if (movie.getYear() == year) {
-                result.add(movie);
+        synchronized (listMovies) {
+            for (Movie movie : listMovies) {
+                if (movie.getYear() == year) {
+                    result.add(movie);
+                }
             }
         }
         return result;

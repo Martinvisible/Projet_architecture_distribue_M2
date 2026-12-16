@@ -17,7 +17,7 @@ public interface MovieModel {
     void addMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException;
 
     /**
-     * Permet de retrouver un film avec son titre
+     * Permet de retrouver un film avec son titre (sans tenir compte de la casse)
      * @param title
      * @return
      * @throws MovieNotFoundException si le film n'est pas trouvé

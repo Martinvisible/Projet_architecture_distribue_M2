@@ -2,6 +2,7 @@ package fr.univangers.mashup.thrift.client;
 
 import fr.univangers.mashup.thrift.MovieDto;
 import fr.univangers.mashup.thrift.MovieService;
+import fr.univangers.mashup.thrift.ServiceInputValidationException;
 import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
 import org.apache.thrift.TException;
 import org.apache.thrift.protocol.TBinaryProtocol;
@@ -26,7 +27,7 @@ public class ThriftMovieClient {
         }
     }
 
-    public void addMovie(MovieDto movie) throws TException {
+    public void addMovie(MovieDto movie) throws ServiceInputValidationException, TException {
         try (THttpClient transport = new THttpClient(serviceUrl)) {
             MovieService.Client client = new MovieService.Client(new TBinaryProtocol(transport));
             client.addMovie(movie);

@@ -39,17 +39,18 @@ public class VirtualMoviesInformationServiceImpl implements VirtualMoviesInforma
             throw new MovieNotFoundRestException(e.getMessage());
         }
         catch (TException e) {
-            throw new ExternalServiceRestException("Thrift service", e.getCause());
+            throw new ExternalServiceRestException("Thrift service", e);
         }
-        MovieInfoDto movieInfo = findTmdbInformation(title);
+        MovieInfoDto movieInfo = findTmdbInformation(modelMovie);
         return ToVirtualServiceMovieDtoConversor.toVirtualServiceMovieDto(movieInfo, modelMovie);
     }
-    private MovieInfoDto findTmdbInformation(String title) throws MovieNotFoundRestException, ExternalServiceRestException {
+
+    private MovieInfoDto findTmdbInformation(MovieDto modelMovie) throws MovieNotFoundRestException, ExternalServiceRestException {
         MovieInformationClient tmdbClient = MovieInformationClientFactory.getClient();
         try {
-            return tmdbClient.findMovieInformation(title);
+            return tmdbClient.findMovieInformation(modelMovie.getTitle(), modelMovie.getYear());
         } catch (MovieInfoNotFoundException e) {
-            throw new MovieNotFoundRestException("Film \"" + title + "\" non trouvé sur TMDB");
+            throw new MovieNotFoundRestException("Film \"" + modelMovie.getTitle() + "\" non trouvé sur TMDB");
         } catch (IllegalStateException e) {
             // Erreurs réseau ou refus de l'API côté module tmdb
             throw new ExternalServiceRestException("TMDb", e);

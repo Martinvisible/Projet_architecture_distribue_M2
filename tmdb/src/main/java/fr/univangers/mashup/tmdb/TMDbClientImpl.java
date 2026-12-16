@@ -15,6 +15,11 @@ public class TMDbClientImpl implements MovieInformationClient {
     private static final String BASE_URL = "https://api.themoviedb.org/3";
     private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
 
+    /**
+     * Chaque personnage coûte une requête à TMDb : on se limite aux premiers rôles.
+     */
+    private static final int MAX_CHARACTERS = 10;
+
     private final String apiKey;
     private final JsonFetcher jsonFetcher;
 
@@ -29,6 +34,24 @@ public class TMDbClientImpl implements MovieInformationClient {
 
     @Override
     public MovieInfoDto findMovieInformation(String title) throws MovieInfoNotFoundException {
+        return buildMovieInformation(searchMovies(title).get(0));
+    }
+
+    @Override
+    public MovieInfoDto findMovieInformation(String title, int year) throws MovieInfoNotFoundException {
+        JsonNode searchResults = searchMovies(title);
+        for (JsonNode movie : searchResults) {
+            if (releaseYear(movie) == year) {
+                return buildMovieInformation(movie);
+            }
+        }
+        return buildMovieInformation(searchResults.get(0));
+    }
+
+    /**
+     * @return les résultats de la recherche (au moins un), du plus au moins pertinent
+     */
+    private JsonNode searchMovies(String title) throws MovieInfoNotFoundException {
         String encodedTitle = URLEncoder.encode(title, StandardCharsets.UTF_8);
         JsonNode searchResults = requestJson(
                 BASE_URL + "/search/movie?api_key=" + apiKey + "&query=" + encodedTitle
@@ -38,14 +61,21 @@ public class TMDbClientImpl implements MovieInformationClient {
             throw new MovieInfoNotFoundException("Pas de film trouvé : " + title);
         }
 
-        JsonNode firstMovie = searchResults.get(0);
-        int movieId = firstMovie.path("id").asInt();
-        String movieTitle = firstMovie.path("title").asText();
-        String releaseDate = firstMovie.path("release_date").asText();
-        int movieYear = releaseDate.length() >= 4
+        return searchResults;
+    }
+
+    private int releaseYear(JsonNode movie) {
+        String releaseDate = movie.path("release_date").asText();
+        return releaseDate.length() >= 4
                 ? Integer.parseInt(releaseDate.substring(0, 4))
                 : 0;
-        URL moviePosterUrl = toImageUrl(firstMovie.path("poster_path").asText(null));
+    }
+
+    private MovieInfoDto buildMovieInformation(JsonNode movie) {
+        int movieId = movie.path("id").asInt();
+        String movieTitle = movie.path("title").asText();
+        int movieYear = releaseYear(movie);
+        URL moviePosterUrl = toImageUrl(movie.path("poster_path").asText(null));
 
         JsonNode genreNodes = requestJson(
                 BASE_URL + "/movie/" + movieId + "?api_key=" + apiKey
@@ -68,7 +98,10 @@ public class TMDbClientImpl implements MovieInformationClient {
                 BASE_URL + "/movie/" + movieId + "/credits?api_key=" + apiKey
         ).path("cast");
 
-        for (JsonNode castMember : cast) {
+        // TMDb renvoie le casting par ordre d'importance des rôles
+        int characterCount = Math.min(cast.size(), MAX_CHARACTERS);
+        for (int i = 0; i < characterCount; i++) {
+            JsonNode castMember = cast.get(i);
             int personId = castMember.path("id").asInt();
             JsonNode person = requestJson(
                     BASE_URL + "/person/" + personId + "?api_key=" + apiKey

@@ -8,10 +8,12 @@ import fr.univangers.mashup.model.exceptions.InputValidationException;
 import fr.univangers.mashup.model.exceptions.MovieNotFoundException;
 import fr.univangers.mashup.thrift.MovieDto;
 import fr.univangers.mashup.thrift.MovieService;
+import fr.univangers.mashup.thrift.ServiceInputValidationException;
 import fr.univangers.mashup.thrift.ServiceMovieNotFoundException;
 import org.apache.thrift.TException;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,26 +28,36 @@ public class MovieServiceThriftImpl implements MovieService.Iface {
         return  new MovieDto(movie.getTitle(),
                 movie.getYear(),
                 movie.getVisualisationInfo().getDate().toString(),
-                (int) movie.getVisualisationInfo().getRating());
+                movie.getVisualisationInfo().getRating());
     }
 
     /**
      *
      * @param movieDto l'objet à convertir
      * @return la conversion du movieDto en movie.
-     * @throws IllegalArgumentException si l'année est hors des limites d'un short
+     * @throws ServiceInputValidationException si l'année est hors des limites d'un short ou si la date est invalide
      */
-    private Movie movieDtoToMovie(MovieDto movieDto) {
+    private Movie movieDtoToMovie(MovieDto movieDto) throws ServiceInputValidationException {
         if (movieDto.getYear() < Short.MIN_VALUE || movieDto.getYear() > Short.MAX_VALUE) {
-            throw new IllegalArgumentException("Année invalide");
+            throw new ServiceInputValidationException("Année invalide : " + movieDto.getYear());
         }
-        VisualisationInfo infos = new VisualisationInfo(LocalDate.parse(movieDto.getVisualisationDate()), movieDto.getPoints());
+        VisualisationInfo infos = new VisualisationInfo(parseDate(movieDto.getVisualisationDate()), movieDto.getPoints());
         return  new Movie(movieDto.getTitle(),
                 (short) movieDto.getYear(),
                 infos);
     }
 
-
+    private LocalDate parseDate(String date) throws ServiceInputValidationException {
+        if (date == null) {
+            throw new ServiceInputValidationException("Date de visionnage manquante");
+        }
+        try {
+            return LocalDate.parse(date);
+        }
+        catch (DateTimeParseException e) {
+            throw new ServiceInputValidationException("Date de visionnage invalide : " + date);
+        }
+    }
 
     @Override
     public void addMovie(MovieDto movie) throws TException {
@@ -55,7 +67,7 @@ public class MovieServiceThriftImpl implements MovieService.Iface {
             model.addMovie(m.getTitle(), m.getYear(), m.getVisualisationInfo().getDate(), m.getVisualisationInfo().getRating());
         }
         catch (InputValidationException e) {
-            System.out.println(e.getMessage());
+            throw new ServiceInputValidationException(e.getMessage());
         }
     }
 
