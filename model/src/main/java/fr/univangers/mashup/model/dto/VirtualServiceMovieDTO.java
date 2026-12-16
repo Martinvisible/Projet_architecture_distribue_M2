@@ -16,7 +16,7 @@ public class VirtualServiceMovieDTO {
     private final String posterUrl;
     private final List<VirtualCharacterDTO> characters;
     private final String visualisationDate;
-    private final int points;
+    private final double points;
 
     @JsonCreator
     public VirtualServiceMovieDTO(
@@ -26,7 +26,7 @@ public class VirtualServiceMovieDTO {
             @JsonProperty("posterUrl") String posterUrl,
             @JsonProperty("characters") List<VirtualCharacterDTO> characters,
             @JsonProperty("visualisationDate") String visualisationDate,
-            @JsonProperty("points") int points) {
+            @JsonProperty("points") double points) {
         this.title = title;
         this.year = year;
         this.genres = genres;
@@ -60,7 +60,7 @@ public class VirtualServiceMovieDTO {
         return visualisationDate;
     }
 
-    public int getPoints() {
+    public double getPoints() {
         return points;
     }
 }

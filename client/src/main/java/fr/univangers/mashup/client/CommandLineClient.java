@@ -7,6 +7,7 @@ import java.util.Scanner;
 
 import fr.univangers.mashup.model.dto.VirtualServiceMovieDTO;
 import fr.univangers.mashup.thrift.MovieDto;
+import fr.univangers.mashup.thrift.ServiceInputValidationException;
 import fr.univangers.mashup.thrift.client.ThriftMovieClientFactory;
 import fr.univangers.mashup.thrift.client.ThriftMovieClient;
 import org.apache.thrift.TException;
@@ -88,13 +89,13 @@ public class CommandLineClient {
             }
         }
 
-        int rating;
+        double rating;
         while(true) {
             System.out.print("Enter movie rating between 0 and 10 included: ");
             String ratingString = this.scanner.nextLine();
 
             try {
-                rating = Short.parseShort(ratingString);
+                rating = Double.parseDouble(ratingString.replace(',', '.'));
                 if (rating >= 0 && rating <= 10) {
                     break;
                 }
@@ -109,6 +110,10 @@ public class CommandLineClient {
 
         try {
             this.thriftClient.addMovie(movieDto);
+            System.out.println("Movie \"" + title + "\" saved.");
+        }
+        catch (ServiceInputValidationException e) {
+            System.out.println("Movie rejected: " + e.getMessage());
         }
         catch (TException e) {
             System.out.println("Failed to add movie: " + e.getMessage());

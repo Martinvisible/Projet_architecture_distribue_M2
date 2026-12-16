@@ -6,11 +6,15 @@ exception ServiceMovieNotFoundException  {
     1: string message
 }
 
+exception ServiceInputValidationException {
+    1: string message
+}
+
 struct MovieDto {
     1: string title
     2: int year
     3: string visualisationDate
-    4: int points
+    4: double points
 }
 
 service MovieService
@@ -20,10 +24,11 @@ service MovieService
     * Ajoute un film au modèle
     *
     * @param movieDto le film à ajouter
+    * @throws ServiceInputValidationException si les informations du film sont invalides
     */
     void addMovie(
         1: MovieDto movie
-    )
+    ) throws (1: ServiceInputValidationException error)
 
     /**
     * Cherche un film dans le modèle d'après son titre
