@@ -21,14 +21,14 @@ client ── REST ──> virtual ── Thrift ──> thrift ──> model
 ## Prérequis
 
 - JDK 21
-- Le compilateur Thrift 0.19.0, installé dans `/usr/bin/thrift` (chemin configuré dans `thrift/build.gradle`)
+- Le compilateur Thrift 0.19.0, installé dans `/usr/bin/thrift` (chemin configuré dans `../thrift/build.gradle`)
 - Une clé d'API TMDb, dans un fichier `.env` à la racine du projet :
 
 ```
 TMDB_API_KEY=votre_cle
 ```
 
-Le code Java de `thrift/generated` n'est pas versionné : il est généré à la compilation à partir de `src/main/thrift/movie.thrift`.
+Le code Java de `../thrift/generated` n'est pas versionné : il est généré à la compilation à partir de `../src/main/thrift/movie.thrift`.
 
 ## Lancement
 

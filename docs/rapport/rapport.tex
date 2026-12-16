@@ -1,0 +1,469 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{array,tabularx,booktabs,enumitem,float,xcolor,listings,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc,babel}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\acompleter}[1]{\textcolor{red}{[À compléter : #1]}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\emergencystretch=4em
+\lstset{basicstyle=\ttfamily\small,frame=single,framerule=.3pt,rulecolor=\color{gray},columns=fullflexible,keepspaces=true}
+
+% ---------- Notation UML ----------
+% \uml{nom}{attributs}{opérations}, \umln{nom} pour une classe sans détail
+\newcommand{\uml}[3]{\begin{tabular}{@{\hspace{3pt}}l@{\hspace{3pt}}}\multicolumn{1}{@{\hspace{3pt}}c@{\hspace{3pt}}}{\begin{tabular}{@{}c@{}}#1\end{tabular}}\\\hline #2\\\hline #3\end{tabular}}
+\newcommand{\umln}[1]{\begin{tabular}{@{\hspace{3pt}}c@{\hspace{3pt}}}#1\end{tabular}}
+\newcommand{\ster}[1]{{\scriptsize$\ll$#1$\gg$}}
+% Diagramme réduit à la largeur du texte
+\newsavebox{\umlbox}
+\newenvironment{large-uml}{\begin{lrbox}{\umlbox}\shorthandoff{:;!?}}{\end{lrbox}\resizebox{\textwidth}{!}{\usebox{\umlbox}}}
+\newcommand{\nom}[1]{\textbf{#1}}
+\newcommand{\itf}[1]{\ster{interface}\\\textbf{\textit{#1}}}
+\newcommand{\stat}[1]{\underline{#1}}
+\tikzset{
+  uml/.style={font=\footnotesize\sffamily,>={Straight Barb[length=2mm,width=2mm]}},
+  class/.style={draw,fill=white,inner sep=0pt,inner ysep=2pt,align=center},
+  realise/.style={dashed,-{Triangle[open,length=2.6mm,width=2.6mm]}},
+  herite/.style={-{Triangle[open,length=2.6mm,width=2.6mm]}},
+  dep/.style={dashed,->},
+  assoc/.style={->},
+  lab/.style={font=\scriptsize\sffamily,fill=white,inner sep=1pt},
+  module/.style={draw=gray,fill=gray!8,inner sep=9pt,rounded corners=1pt},
+  mlab/.style={font=\footnotesize\sffamily\bfseries,text=black!65}
+}
+
+\title{Mashup de services de films\\[4pt]\large Rapport de projet --- Architecture distribuée, Master 2}
+\author{\acompleter{noms des trois membres du groupe}}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Dépôt : \url{https://github.com/Martinvisible/Projet_architecture_distribue_M2}\\
+Version à évaluer : \acompleter{lien vers le tag ou la release}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{Architecture globale}
+
+L'application combine les films vus et notés par un utilisateur avec les informations publiques de TMDb (\emph{The Movie Database}). Elle est découpée en cinq sous-projets Gradle.
+
+\begin{table}[H]\centering
+\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
+Module & Rôle \\\midrule
+\code{model} & Films vus, avec leur date de visionnage et leur note. Les données sont gardées en mémoire. \\
+\code{thrift} & Service web Thrift qui expose le modèle, et client pour l'appeler. \\
+\code{tmdb} & Client de l'API REST de TMDb. \\
+\code{virtual} & Service REST (Spring Boot) qui fusionne les informations de Thrift et de TMDb. \\
+\code{client} & Client en ligne de commande. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+Deux applications web sont déployées sur le même serveur : \code{/thrift} et \code{/virtual}. Elles ne partagent aucun objet : \code{virtual} n'accède au modèle qu'à travers le service Thrift, en HTTP. Elles pourraient donc être installées sur deux machines différentes en changeant l'URL du service Thrift.
+
+\subsection{Abstractions du service VirtualMoviesInformationService}
+
+La figure~\ref{fig:global} montre les dépendances entre les abstractions principales. Le service est une \emph{façade} : il cache à ses utilisateurs l'existence de deux sources de données. Il obtient ses deux clients par des \emph{fabriques} et ignore donc comment ils sont construits et configurés.
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+% virtual
+\node[class] (vs) at (0,0) {\umln{\itf{VirtualMoviesInformationService}}};
+\node[class] (vi) at (0,-2) {\umln{\nom{VirtualMoviesInformationServiceImpl}}};
+\node[class] (conv) at (-6.6,-2) {\umln{\nom{ToVirtualServiceMovieDtoConversor}}};
+\node[class] (vdto) at (-6.6,0) {\umln{model::\nom{VirtualServiceMovieDTO}}};
+\draw[realise] (vi)--(vs);
+\draw[dep] (vi)--(conv);
+\draw[dep] (conv)--node[lab]{\ster{creates}}(vdto);
+\draw[dep] (vs)--(vdto);
+% thrift client
+\node[class] (tf) at (-6.6,-5) {\umln{\ster{singleton}\\\nom{ThriftMovieClientFactory}}};
+\node[class] (tc) at (-6.6,-7) {\umln{\nom{ThriftMovieClient}}};
+\draw[dep] (tf)--node[lab]{\ster{creates}}(tc);
+\draw[dep] (vi.south)++(-1.2,0)--++(0,-1.1)-|(tf.north);
+% thrift service
+\node[class] (ms) at (-6.6,-9.6) {\umln{\itf{MovieService.Iface}}};
+\node[class] (mi) at (-6.6,-11.6) {\umln{\nom{MovieServiceThriftImpl}}};
+\draw[realise] (mi)--(ms);
+\draw[dep] (tc)--node[lab]{\ster{calls} HTTP}(ms);
+% tmdb
+\node[class] (cf) at (3.6,-5) {\umln{\ster{singleton}\\\nom{MovieInformationClientFactory}}};
+\node[class] (ci) at (-1.2,-7) {\umln{\itf{MovieInformationClient}}};
+\node[class] (cimpl) at (3.6,-9) {\umln{\nom{TMDbClientImpl}}};
+\node[class] (jf) at (-1.2,-9) {\umln{\itf{JsonFetcher}}};
+\node[class] (hjf) at (-1.2,-11) {\umln{\nom{HttpJsonFetcher}}};
+\draw[dep] (cf)--node[lab,pos=.4]{\ster{creates}}(cimpl);
+\draw[dep] (cf.west)-|(ci.north);
+\draw[realise] (cimpl.north)++(-1,0)|-(ci.east);
+\draw[assoc] (cimpl)--(jf);
+\draw[realise] (hjf)--(jf);
+\draw[dep] (vi.south)++(1.2,0)--++(0,-1.1)-|(cf.north);
+\draw[dep] (vi.south)++(-.9,0)--(ci.north-|-.9,0);
+% model
+\node[class] (mf) at (-1.2,-14) {\umln{\ster{singleton}\\\nom{MovieModelFactory}}};
+\node[class] (mm) at (-6.6,-14) {\umln{\itf{MovieModel}}};
+\node[class] (mmi) at (3.6,-14) {\umln{\nom{MovieModelImpl}}};
+\draw[dep] (mf)--node[lab]{\ster{creates}}(mmi);
+\draw[dep] (mf)--(mm);
+\coordinate (bas) at ($(mmi.south)+(0,-.6)$);
+\draw[realise] (mmi.south)--(bas)-|(mm.south);
+\draw[dep] (mi)--(mm);
+\draw[dep] (mi.south)++(1.2,0)--++(0,-.75)-|(mf.north);
+\begin{scope}[on background layer]
+\node[module,fit=(vs)(vi)(conv)(vdto)(cimpl|-vs)] (Mv) {};
+\node[module,fit=(tf)(tc)(mi)] (Mt) {};
+\node[module,fit=(cf)(ci)(cimpl)(hjf)] (Mc) {};
+\node[module,fit=(mm)(mf)(mmi)(bas)] (Mm) {};
+\end{scope}
+\node[mlab,anchor=south west] at (Mv.north west) {virtual};
+\node[mlab,anchor=north west] at (Mt.south west) {thrift};
+\node[mlab,anchor=south east] at (Mc.north east) {tmdb};
+\node[mlab,anchor=south east] at (Mm.north east) {model};
+\end{tikzpicture}
+\end{large-uml}
+\caption{Principales abstractions utilisées par \code{VirtualMoviesInformationService}.}\label{fig:global}
+\end{figure}
+
+\subsection{Composants du client}
+
+Le client (figure~\ref{fig:client-global}) sépare l'interaction avec l'utilisateur (\code{CommandLineClient}) des accès aux services. La recherche passe par le service REST et l'ajout d'un film par le service Thrift. Le client ne manipule que des objets de transfert (DTO).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[uml]
+\node[class] (cl) at (0,0) {\umln{\nom{CommandLineClient}}};
+\node[class] (r) at (-4.2,-1.8) {\umln{\nom{RestServiceClient}}};
+\node[class] (t) at (4.2,-1.8) {\umln{\nom{ThriftMovieClient}}};
+\node[class] (f) at (4.2,0) {\umln{\ster{singleton}\\\nom{ThriftMovieClientFactory}}};
+\node[class] (vd) at (-4.2,-3.6) {\umln{\nom{VirtualServiceMovieDTO}}};
+\node[class] (md) at (4.2,-3.6) {\umln{\nom{MovieDto}}};
+\draw[assoc] (cl.south)++(-.6,0)|-(r.east);
+\draw[assoc] (cl.south)++(.6,0)|-(t.west);
+\draw[dep] (cl)--(f);
+\draw[dep] (f)--node[lab]{\ster{creates}}(t);
+\draw[dep] (r)--node[lab]{\ster{creates}}(vd);
+\draw[dep] (t)--node[lab]{\ster{uses}}(md);
+\end{tikzpicture}
+\caption{Principaux composants du client.}\label{fig:client-global}
+\end{figure}
+
+\subsection{Traitement de findMovieInformation}
+
+La figure~\ref{fig:sequence} décrit une recherche réussie. Le modèle est interrogé en premier : il répond plus vite que TMDb et, si le film n'y figure pas, l'appel à TMDb est inutile.
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml,msg/.style={-{Triangle[length=2mm,width=1.6mm]}},ret/.style={dashed,->},
+  m/.style={above,inner sep=1.5pt}]
+\foreach \x/\n/\l in {0/a/{client :\\RestServiceClient},4/b/{service : VirtualMovies-\\InformationServiceImpl},8/c/{thriftClient :\\ThriftMovieClient},11.8/d/{: MovieService-\\ThriftImpl},15.4/e/{model :\\MovieModel},18.2/f/{tmdbClient :\\TMDbClientImpl},22.2/g/{API TMDb}}{
+  \node[class,inner sep=4pt,minimum height=10mm] (\n) at (\x,0) {\l};
+  \draw[dashed,gray] (\n.south)--(\x,-14.6);}
+\foreach \x/\s/\t in {4/-1.3/-14.2,8/-2/-5.4,11.8/-2.8/-4.8,15.4/-3.5/-4.2,18.2/-6.2/-12.4}
+  \draw[fill=white] (\x-.1,\s) rectangle (\x+.1,\t);
+\draw[msg] (0,-1.3)--node[m]{GET /movies?title=\dots}(3.9,-1.3);
+\draw[msg] (4.1,-2)--node[m]{findMovieByTitle(title)}(7.9,-2);
+\draw[msg] (8.1,-2.8)--node[m]{findMovieByTitle(title)}node[m,below]{HTTP / Thrift}(11.7,-2.8);
+\draw[msg] (11.9,-3.5)--node[m]{findMovieByTitle(title)}(15.3,-3.5);
+\draw[ret] (15.3,-4.2)--node[m]{Movie}(11.9,-4.2);
+\draw[ret] (11.7,-4.8)--node[m]{MovieDto}(8.1,-4.8);
+\draw[ret] (7.9,-5.4)--node[m]{modelMovie : MovieDto}(4.1,-5.4);
+\draw[msg] (4.1,-6.2)--node[m,pos=.35]{findMovieInformation(title, year)}(18.1,-6.2);
+\draw[msg] (18.3,-6.9)--node[m]{GET /search/movie}(22.2,-6.9);
+\draw[ret] (22.2,-7.5)--node[m]{films trouvés}(18.3,-7.5);
+\draw[msg] (18.3,-8.1)--node[m]{GET /movie/\{id\}}(22.2,-8.1);
+\draw[ret] (22.2,-8.7)--node[m]{genres}(18.3,-8.7);
+\draw[msg] (18.3,-9.3)--node[m]{GET /movie/\{id\}/credits}(22.2,-9.3);
+\draw[ret] (22.2,-9.9)--node[m]{casting}(18.3,-9.9);
+\draw (16.9,-10.2) rectangle (23,-12);
+\node[draw,fill=white,anchor=north west] (loop) at (16.9,-10.2) {loop};
+\node[anchor=west,fill=white,inner sep=1pt] at (18.4,-10.45) {[10 premiers rôles au plus]};
+\draw[msg] (18.3,-11.15)--node[m]{GET /person/\{id\}}(22.2,-11.15);
+\draw[ret] (22.2,-11.75)--node[m]{biographie}(18.3,-11.75);
+\draw[ret] (18.1,-12.4)--node[m,pos=.65]{movieInfo : MovieInfoDto}(4.1,-12.4);
+\draw[msg] (4.1,-13)--++(.9,0)--++(0,-.5)--(4.1,-13.5);
+\node[anchor=west] at (5.1,-13.25) {toVirtualServiceMovieDto(movieInfo, modelMovie)};
+\draw[ret] (3.9,-14.2)--node[m]{200, film en JSON}(0,-14.2);
+\end{tikzpicture}
+\end{large-uml}
+\caption{Séquence d'un appel réussi à \code{findMovieInformation}. Les fabriques et la classe de conversion ne sont pas représentées.}\label{fig:sequence}
+\end{figure}
+
+En cas d'échec, le traitement s'arrête et l'erreur est traduite en code HTTP (voir la section~\ref{sec:virtual}).
+
+% =====================================================================
+\section{Module model}
+
+\subsection{Structure}
+\begin{table}[H]\centering
+\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
+Paquet (\code{fr.univangers.mashup.model}) & Contenu \\\midrule
+\emph{racine} & Interface du modèle, sa fabrique, son implémentation et les entités \code{Movie} et \code{VisualisationInfo}. \\
+\code{exceptions} & \code{MovieNotFoundException} et \code{InputValidationException}. \\
+\code{utils} & Validation des données et constantes (première année acceptée, bornes de la note). \\
+\code{dto} & Objets échangés entre le service REST et ses clients. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conception}
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+\node[class] (mm) at (0,0) {\uml{\itf{MovieModel}}{}{+ addMovie(title: String, year: short, visualisationDate: LocalDate, score: int)\\+ findMovieByTitle(title: String): Movie\\+ findMoviesByYear(year: short): List<Movie>}};
+\node[class] (impl) at (0,-3.4) {\uml{\nom{MovieModelImpl}}{-- \stat{listMovies: List<Movie>}}{}};
+\node[class] (fac) at (-7,-3.4) {\uml{\ster{singleton}\\\nom{MovieModelFactory}}{-- \stat{service: MovieModel}}{+ \stat{getModel(): MovieModel}}};
+\node[class] (mov) at (8.6,0) {\uml{\nom{Movie}}{-- title: String\\-- year: short}{}};
+\node[class] (vis) at (8.6,-3.4) {\uml{\nom{VisualisationInfo}}{-- date: LocalDate\\-- rating: int}{}};
+\node[class] (nf) at (-3.4,3) {\umln{\nom{MovieNotFoundException}}};
+\node[class] (iv) at (3.4,3) {\umln{\nom{InputValidationException}}};
+\draw[realise] (impl)--(mm);
+\draw[dep] (fac)--node[lab]{\ster{creates}}(impl);
+\draw[dep] (mm)--node[lab]{\ster{uses}}(mov);
+\draw[assoc] (mov)--node[lab]{visualisationInfo}node[right,pos=.9]{1}(vis);
+\draw[dep] (mm)--node[lab]{\ster{throws}}(nf);
+\draw[dep] (mm)--node[lab]{\ster{throws}}(iv);
+\end{tikzpicture}
+\end{large-uml}
+\caption{Architecture du module \code{model}.}
+\end{figure}
+
+\begin{itemize}[nosep]
+\item \textbf{Fabrique et singleton.} \code{MovieModelFactory.getModel()} renvoie toujours la même instance, et l'implémentation est choisie à un seul endroit.
+\item \textbf{Chargement.} Les films sont lus dans \code{movies\_100.json} par un bloc \code{static} de \code{MovieModelImpl}.
+\item \textbf{Identifiant.} Le titre identifie un film, sans tenir compte de la casse. Ajouter un film déjà présent met à jour son année, sa date de visionnage et sa note.
+\item \textbf{Un seul visionnage par film.} Nous conservons uniquement le dernier visionnage, alors que la figure~1 du sujet autorise une multiplicité multiple. Ce choix découle de la règle de mise à jour de \code{addMovie}, qui remplace le contenu d'un film existant.
+\item \textbf{Recherche par année.} \code{findMoviesByYear} porte sur l'année de visionnage, pas sur l'année de sortie.
+\item \textbf{Validation.} \code{addMovie} refuse un titre vide, une note hors de l'intervalle 0--10 et des années incohérentes, avec une \code{InputValidationException}.
+\item \textbf{Accès simultanés.} Le serveur traite plusieurs requêtes en parallèle : les accès à la liste sont synchronisés, et un film est remplacé plutôt que modifié.
+\end{itemize}
+
+% =====================================================================
+\section{Module thrift}
+
+\subsection{Structure}
+\begin{table}[H]\centering
+\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
+Paquet (\code{fr.univangers.mashup.thrift}) & Contenu \\\midrule
+\emph{racine} & Code généré à partir de \code{movie.thrift} : \code{MovieService}, \code{MovieDto} et les exceptions. \\
+\code{service} & Implémentation du service et servlets qui le publient en HTTP. \\
+\code{client} & Client du service et sa fabrique, utilisés par \code{virtual} et \code{client}. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conception}
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+\node[class] (if) at (0,0) {\uml{\itf{MovieService.Iface}}{}{+ addMovie(movie: MovieDto)\\+ findMovieByTitle(title: String): MovieDto\\+ findMoviesByYear(year: int): List<MovieDto>}};
+\node[class] (dto) at (8.6,0) {\uml{\nom{MovieDto}}{-- title: String\\-- year: int\\-- visualisationDate: String\\-- points: int}{}};
+\node[class] (impl) at (0,-3.2) {\uml{\nom{MovieServiceThriftImpl}}{}{-- movieToMovieDto(movie: Movie): MovieDto\\-- movieDtoToMovie(movieDto: MovieDto): Movie}};
+\node[class] (nf) at (-3,2.8) {\umln{\nom{ServiceMovieNotFoundException}}};
+\node[class] (iv) at (3,2.8) {\umln{\nom{ServiceInputValidationException}}};
+\node[class] (sv) at (-7.4,-3.2) {\umln{\nom{ThriftMovieServiceServlet}}};
+\node[class] (tp) at (-7.4,-1.1) {\umln{\nom{ThriftHttpServletTemplate}}};
+\node[class] (hs) at (-7.4,1) {\umln{\nom{HttpServlet}}};
+\node[class] (mm) at (8.6,-3.2) {\umln{\ster{interface}\\model::\textbf{\textit{MovieModel}}}};
+\node[class] (cl) at (0,-6.2) {\uml{\nom{ThriftMovieClient}}{-- serviceUrl: String}{+ findMovieByTitle(title: String): MovieDto\\+ addMovie(movie: MovieDto)}};
+\node[class] (cf) at (-7.4,-6.2) {\uml{\ster{singleton}\\\nom{ThriftMovieClientFactory}}{-- \stat{client: ThriftMovieClient}}{+ \stat{getClient(): ThriftMovieClient}}};
+\draw[realise] (impl)--(if);
+\draw[dep] (if)--node[lab]{\ster{uses}}(dto);
+\draw[dep] (if)--node[lab]{\ster{throws}}(nf);
+\draw[dep] (if)--node[lab]{\ster{throws}}(iv);
+\draw[herite] (sv)--(tp); \draw[herite] (tp)--(hs);
+\draw[dep] (sv)--node[lab]{\ster{creates}}(impl);
+\draw[dep] (impl)--node[lab,pos=.7]{\ster{calls}}(mm);
+\draw[dep] (cf)--node[lab]{\ster{creates}}(cl);
+\coordinate (arrivee) at ($(if.east)+(0,-.5)$);
+\draw[dep] (cl.east)-|(4.7,-4)|-(arrivee);
+\node[lab] at (4.7,-5.1) {\ster{calls} HTTP};
+\end{tikzpicture}
+\end{large-uml}
+\caption{Architecture du module \code{thrift}.}
+\end{figure}
+
+\begin{itemize}[nosep]
+\item \textbf{Publication.} Le service est exposé en HTTP par une servlet, avec le protocole binaire de Thrift. \code{ThriftHttpServletTemplate} contient la partie réutilisable ; \code{ThriftMovieServiceServlet} en hérite et fournit seulement le service et le protocole.
+\item \textbf{Conversion.} \code{MovieDto} et \code{Movie} sont incompatibles : date sous forme de texte et structure à plat pour le premier. \code{MovieServiceThriftImpl} fait la conversion dans les deux sens.
+\item \textbf{Erreurs.} Les exceptions du modèle sont traduites en exceptions Thrift, pour que l'appelant en reçoive la cause. Nous avons ajouté \code{ServiceInputValidationException} au diagramme du sujet : sans elle, un ajout refusé passerait inaperçu.
+\item \textbf{Client.} \code{ThriftMovieClient} cache le transport. L'URL du service est lue dans \code{application.properties}.
+\end{itemize}
+
+% =====================================================================
+\section{Module tmdb}
+
+\subsection{Structure}
+Le module tient dans le seul paquet \code{fr.univangers.mashup.tmdb}, qui contient l'interface du client, sa fabrique, son implémentation, l'accès HTTP, les DTO et l'exception.
+
+\subsection{Conception}
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+\node[class] (ci) at (0,0) {\uml{\itf{MovieInformationClient}}{}{+ findMovieInformation(title: String): MovieInfoDto\\+ findMovieInformation(title: String, year: int): MovieInfoDto}};
+\node[class] (ex) at (0,2.6) {\umln{\nom{MovieInfoNotFoundException}}};
+\node[class] (mi) at (8.2,0) {\uml{\nom{MovieInfoDto}}{-- title: String\\-- genre: List<String>\\-- poster\_path: URL\\-- year: int}{}};
+\node[class] (ch) at (8.2,-4) {\uml{\nom{CharacterDto}}{-- characterName: String\\-- imgUrl: URL\\-- actorName: String\\-- birthday: String\\-- deathday: String\\-- placeOfBirth: String}{}};
+\node[class] (im) at (0,-3.2) {\uml{\nom{TMDbClientImpl}}{-- apiKey: String}{}};
+\node[class] (fa) at (-7,-3.2) {\uml{\ster{singleton}\\\nom{MovieInformationClientFactory}}{-- \stat{client: MovieInformationClient}}{+ \stat{getClient(): MovieInformationClient}}};
+\node[class] (jf) at (0,-5.9) {\uml{\itf{JsonFetcher}}{}{+ fetch(url: String): JsonNode}};
+\node[class] (hf) at (-7,-5.9) {\umln{\nom{HttpJsonFetcher}}};
+\draw[dep] (ci)--node[lab]{\ster{throws}}(ex);
+\draw[dep] (ci)--node[lab]{\ster{uses}}(mi);
+\draw[assoc] (mi)--node[lab]{characters}node[right,pos=.88]{*}(ch);
+\draw[realise] (im)--(ci);
+\draw[dep] (fa)--node[lab]{\ster{creates}}(im);
+\draw[assoc] (im)--node[lab]{jsonFetcher}(jf);
+\draw[realise] (hf)--(jf);
+\end{tikzpicture}
+\end{large-uml}
+\caption{Architecture du module \code{tmdb}.}
+\end{figure}
+
+\begin{itemize}[nosep]
+\item \textbf{Combinaison des requêtes.} Une recherche par titre donne l'identifiant du film ; les genres, le casting et la biographie de chaque acteur sont ensuite demandés séparément.
+\item \textbf{Films homonymes.} Nous avons ajouté une recherche par titre et année. Le service connaît déjà l'année grâce à Thrift : elle permet de choisir le bon film parmi les résultats.
+\item \textbf{Casting limité.} Chaque acteur coûte une requête. Seuls les dix premiers rôles sont demandés, pour garder un temps de réponse raisonnable.
+\item \textbf{Accès HTTP isolé.} \code{TMDbClientImpl} dépend de l'interface \code{JsonFetcher}. Les tests lui fournissent de fausses réponses et s'exécutent sans réseau.
+\item \textbf{Clé d'API.} Elle est lue dans un fichier \code{.env}, absent du dépôt.
+\end{itemize}
+
+% =====================================================================
+\section{Module virtual}\label{sec:virtual}
+
+\subsection{Structure}
+\begin{table}[H]\centering
+\begin{tabularx}{\textwidth}{@{}lL@{}}\toprule
+Paquet (\code{fr.univangers.mashup.virtual}) & Contenu \\\midrule
+\emph{racine} & Classe de démarrage Spring Boot. \\
+\code{service} & Interface du service, son implémentation REST et la conversion vers le DTO commun. \\
+\code{service.exception} & Exceptions associées aux codes HTTP. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conception}
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+\node[class] (vs) at (0,0) {\uml{\itf{VirtualMoviesInformationService}}{}{+ findMovieInformation(title: String): VirtualServiceMovieDTO}};
+\node[class] (vi) at (0,-2.9) {\umln{\ster{RestController}\\\nom{VirtualMoviesInformationServiceImpl}}};
+\node[class] (cv) at (0,-5.4) {\uml{\nom{ToVirtualServiceMovieDtoConversor}}{}{+ \stat{toVirtualServiceMovieDto(movieInfo: MovieInfoDto, modelMovie: MovieDto)}}};
+\node[class] (d) at (9.2,0) {\uml{\nom{VirtualServiceMovieDTO}}{-- title: String\\-- year: int\\-- genres: List<String>\\-- posterUrl: String\\-- visualisationDate: String\\-- points: int}{}};
+\node[class] (c) at (9.2,-5) {\uml{\nom{VirtualCharacterDTO}}{-- characterName: String\\-- actorName: String\\-- pictureUrl: String\\-- birthday: String\\-- deathday: String\\-- placeOfBirth: String}{}};
+\node[class] (e1) at (-7,2.6) {\umln{\nom{InputValidationRestException}}};
+\node[class] (e2) at (0,2.6) {\umln{\nom{MovieNotFoundRestException}}};
+\node[class] (e3) at (7,2.6) {\umln{\nom{ExternalServiceRestException}}};
+\node[class] (tf) at (-7.4,-2.2) {\umln{thrift::\nom{ThriftMovieClientFactory}}};
+\node[class] (mf) at (-7.4,-3.6) {\umln{tmdb::\nom{MovieInformationClientFactory}}};
+\draw[realise] (vi)--(vs);
+\draw[dep] (vs)--node[lab]{\ster{uses}}(d);
+\draw[assoc] (d)--node[lab]{characters}node[right,pos=.88]{*}(c);
+\draw[dep] (vi)--node[lab]{\ster{uses}}(cv);
+\draw[dep] (vi)--(tf.east); \draw[dep] (vi)--(mf.east);
+\draw[dep] (vs)--node[lab]{\ster{throws}}(e1);
+\draw[dep] (vs)--node[lab]{\ster{throws}}(e2);
+\draw[dep] (vs)--node[lab]{\ster{throws}}(e3);
+\end{tikzpicture}
+\end{large-uml}
+\caption{Architecture du module \code{virtual}. Les deux DTO sont définis dans le paquet \code{model.dto}.}
+\end{figure}
+
+Le service publie \code{GET /virtual/movies?title=\dots}, qui répond en JSON. Le titre, l'année, les genres, l'affiche et les personnages viennent de TMDb. Seules la date de visionnage et la note viennent de Thrift : aucune information n'est donc dupliquée.
+
+\begin{table}[H]\centering
+\caption{Correspondance entre erreurs et codes HTTP.}
+\begin{tabularx}{\textwidth}{@{}llL@{}}\toprule
+Code & Exception & Situation \\\midrule
+400 & \code{InputValidationRestException} & Le titre est absent ou vide. \\
+404 & \code{MovieNotFoundRestException} & Le film n'est pas dans le modèle, ou TMDb ne le connaît pas. \\
+502 & \code{ExternalServiceRestException} & Le service Thrift ou TMDb est injoignable ou a renvoyé une erreur. \\\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Module client}
+
+\subsection{Structure}
+Le module tient dans le paquet \code{fr.univangers.mashup.client}. Il réutilise \code{ThriftMovieClient}, du module \code{thrift}, et les DTO du service REST.
+
+\subsection{Conception}
+
+\begin{figure}[htbp]\centering
+\begin{large-uml}
+\begin{tikzpicture}[uml]
+\node[class] (cl) at (0,0) {\uml{\nom{CommandLineClient}}{}{+ run()\\-- findMovieInformation()\\-- addMovie()}};
+\node[class] (r) at (-8,0) {\uml{\nom{RestServiceClient}}{-- baseUrl: String}{+ getMovieInformation(title: String): VirtualServiceMovieDTO}};
+\node[class] (t) at (7,0) {\uml{thrift::\nom{ThriftMovieClient}}{}{+ findMovieByTitle(title: String): MovieDto\\+ addMovie(movie: MovieDto)}};
+\draw[assoc] (cl)--node[above,lab]{restClient}(r);
+\draw[assoc] (cl)--node[above,lab]{thriftClient}(t);
+\end{tikzpicture}
+\end{large-uml}
+\caption{Architecture du module \code{client}.}
+\end{figure}
+
+Le menu propose deux opérations :
+\begin{itemize}[nosep]
+\item \textbf{Rechercher un film.} Le client affiche le titre, l'année, les genres, la date de visionnage, la note et les cinq premiers personnages avec leurs acteurs.
+\item \textbf{Ajouter un film.} Le client contrôle le format de l'année et de la note, utilise la date du jour comme date de visionnage, puis affiche la confirmation ou la raison du refus.
+\end{itemize}
+Les erreurs des services sont affichées sans interrompre le programme.
+
+% =====================================================================
+\section{Compilation et installation}
+
+\subsection{Prérequis}
+\begin{itemize}[nosep]
+\item JDK 21. Gradle n'a pas besoin d'être installé : le projet fournit \code{gradlew}.
+\item Le compilateur Thrift 0.19.0 dans \code{/usr/bin/thrift}. Un autre chemin se règle dans \code{thrift/build.gradle}.
+\item Une clé d'API TMDb et un accès à Internet.
+\item Le port 8080 libre.
+\end{itemize}
+
+\subsection{Étapes}
+\begin{enumerate}
+\item À la racine du projet, créer un fichier \code{.env} contenant la clé TMDb :
+\begin{lstlisting}
+TMDB_API_KEY=votre_cle
+\end{lstlisting}
+\item Compiler le projet et lancer les tests :
+\begin{lstlisting}
+./gradlew build
+\end{lstlisting}
+\item Démarrer les deux services, et laisser ce terminal ouvert :
+\begin{lstlisting}
+./gradlew farmRun
+\end{lstlisting}
+\item Quand le message \og Press any key to stop the server \fg{} apparaît, lancer le client dans un second terminal :
+\begin{lstlisting}
+./gradlew -q --console=plain :client:run
+\end{lstlisting}
+\end{enumerate}
+
+Le service REST peut aussi être appelé directement :
+\begin{lstlisting}
+curl "http://localhost:8080/virtual/movies?title=The+Godfather"
+\end{lstlisting}
+
+% =====================================================================
+\section{Problèmes connus}
+
+\begin{itemize}
+\item Les films ajoutés sont perdus à l'arrêt du serveur, car le modèle est gardé en mémoire.
+\item Si le fichier \code{.env} ou la clé TMDb manque, le service répond 500 au lieu d'un code plus précis.
+\item Si aucun résultat de TMDb ne correspond à l'année du film, le premier résultat est retenu. Il peut s'agir d'un autre film.
+\item Les appels à TMDb se font l'un après l'autre et sans délai maximal propre. Si TMDb est très lent, le client abandonne au bout de dix secondes.
+\item \code{movies\_100.json} contient des notes décimales, arrondies au chargement car le modèle utilise des notes entières. Il contient aussi 33 films dont la date de visionnage est en 2027 : les règles de validation ne s'appliquent qu'aux films ajoutés.
+\item L'adresse des services (\code{localhost:8080}) est écrite dans le code du client et dans \code{application.properties} : changer de port impose de recompiler.
+\item Le client affiche des avertissements \code{log4j:WARN} à la première recherche. Ils sont sans conséquence.
+\end{itemize}
+
+\end{document}
