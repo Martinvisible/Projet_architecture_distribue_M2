@@ -7,11 +7,11 @@ import java.time.LocalDate;
 public class VisualisationInfo {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate date;
-    private double rating;
+    private int rating;
 
     public VisualisationInfo(){}
 
-    public VisualisationInfo(LocalDate date, double rating)
+    public VisualisationInfo(LocalDate date, int rating)
     {
         this.date = date;
         this.rating = rating;
@@ -25,12 +25,15 @@ public class VisualisationInfo {
         this.date = date;
     }
 
-    public double getRating() {
+    public int getRating() {
         return rating;
     }
 
+    /**
+     * Les notes sont entières, mais movies_100.json contient des notes décimales : elles sont arrondies au chargement.
+     */
     public void setRating(double rating) {
-        this.rating = rating;
+        this.rating = (int) Math.round(rating);
     }
 
     @Override

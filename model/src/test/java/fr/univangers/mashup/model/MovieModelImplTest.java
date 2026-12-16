@@ -31,7 +31,7 @@ class MovieModelImplTest {
 
     @Test
     void findsMoviesByYear() {
-        List<Movie> movies = model.findMoviesByYear((short) 1994);
+        List<Movie> movies = model.findMoviesByYear((short) 2025);
 
         assertTrue(movies.stream()
                 .anyMatch(movie -> "The Shawshank Redemption"
@@ -54,12 +54,12 @@ class MovieModelImplTest {
                 title,
                 (short) 2020,
                 LocalDate.of(2021, 2, 3),
-                8.5
+                8
         );
 
         Movie movie = model.findMovieByTitle(title);
         assertEquals((short) 2020, movie.getYear());
-        assertEquals(8.5, movie.getVisualisationInfo().getRating());
+        assertEquals(8, movie.getVisualisationInfo().getRating());
     }
 
     @Test
@@ -67,11 +67,11 @@ class MovieModelImplTest {
         String title = uniqueTitle();
 
         model.addMovie(title, (short) 2020,
-                LocalDate.of(2021, 2, 3), 8.5);
+                LocalDate.of(2021, 2, 3), 8);
         model.addMovie(title, (short) 2020,
-                LocalDate.of(2022, 4, 5), 9.0);
+                LocalDate.of(2022, 4, 5), 9);
 
-        List<Movie> movies = model.findMoviesByYear((short) 2020).stream()
+        List<Movie> movies = model.findMoviesByYear((short) 2022).stream()
                 .filter(movie -> title.equals(movie.getTitle()))
                 .toList();
 
@@ -80,7 +80,7 @@ class MovieModelImplTest {
                 LocalDate.of(2022, 4, 5),
                 movies.get(0).getVisualisationInfo().getDate()
         );
-        assertEquals(9.0, movies.get(0).getVisualisationInfo().getRating());
+        assertEquals(9, movies.get(0).getVisualisationInfo().getRating());
     }
 
     @Test
@@ -144,21 +144,14 @@ class MovieModelImplTest {
                 InputValidationException.class,
                 () -> model.addMovie(
                         uniqueTitle(), (short) 2020,
-                        LocalDate.of(2020, 1, 1), -0.1
+                        LocalDate.of(2020, 1, 1), -1
                 )
         );
         assertThrows(
                 InputValidationException.class,
                 () -> model.addMovie(
                         uniqueTitle(), (short) 2020,
-                        LocalDate.of(2020, 1, 1), 10.1
-                )
-        );
-        assertThrows(
-                InputValidationException.class,
-                () -> model.addMovie(
-                        uniqueTitle(), (short) 2020,
-                        LocalDate.of(2020, 1, 1), Double.NaN
+                        LocalDate.of(2020, 1, 1), 11
                 )
         );
     }

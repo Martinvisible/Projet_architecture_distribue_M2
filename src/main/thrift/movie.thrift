@@ -14,7 +14,7 @@ struct MovieDto {
     1: string title
     2: int year
     3: string visualisationDate
-    4: double points
+    4: int points
 }
 
 service MovieService
@@ -42,9 +42,9 @@ service MovieService
     ) throws (1: ServiceMovieNotFoundException error)
 
     /**
-    * Cherche la liste des films dans le modèle qui sont sortis une année
+    * Cherche la liste des films du modèle vus pendant une année
     *
-    * @param year l'année des films recherchés
+    * @param year l'année de visionnage des films recherchés
     * @return la liste des films trouvés
     */
     list<MovieDto> findMoviesByYear(

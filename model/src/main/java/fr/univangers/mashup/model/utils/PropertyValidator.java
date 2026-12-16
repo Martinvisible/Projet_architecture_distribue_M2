@@ -24,19 +24,4 @@ public final class PropertyValidator {
                     stringValue);
         }
     }
-
-    public static void validateDouble(String propertyName,
-                                      double doubleValue, double lowerValidLimit, double upperValidLimit)
-            throws InputValidationException {
-
-        if (!Double.isFinite(doubleValue) ||
-                (doubleValue < lowerValidLimit) ||
-                (doubleValue > upperValidLimit)) {
-            throw new InputValidationException("Invalid " + propertyName +
-                    " value (it must be between " + lowerValidLimit +
-                    " and " + upperValidLimit + "): " +
-                    doubleValue);
-        }
-
-    }
 }

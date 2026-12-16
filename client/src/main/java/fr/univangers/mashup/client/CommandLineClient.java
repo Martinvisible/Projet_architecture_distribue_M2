@@ -89,13 +89,13 @@ public class CommandLineClient {
             }
         }
 
-        double rating;
+        int rating;
         while(true) {
             System.out.print("Enter movie rating between 0 and 10 included: ");
             String ratingString = this.scanner.nextLine();
 
             try {
-                rating = Double.parseDouble(ratingString.replace(',', '.'));
+                rating = Short.parseShort(ratingString);
                 if (rating >= 0 && rating <= 10) {
                     break;
                 }
