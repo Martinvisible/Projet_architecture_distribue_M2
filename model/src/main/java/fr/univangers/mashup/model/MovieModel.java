@@ -14,7 +14,7 @@ public interface MovieModel {
      * @param visualisationDate date quand le film a été regardé
      * @param score note /10 du film par l'utilsateur
      */
-    void addMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException;
+    void addMovie(String title, short year, LocalDate visualisationDate, int score) throws InputValidationException;
 
     /**
      * Permet de retrouver un film avec son titre (sans tenir compte de la casse)
@@ -25,8 +25,8 @@ public interface MovieModel {
     Movie findMovieByTitle(String title) throws MovieNotFoundException;
 
     /**
-     * Renvoie une list<fr.univangers.mashup.model.Movie> de tous les film de l'année choisit présent dans le model
-     * @param year
+     * Renvoie une list<fr.univangers.mashup.model.Movie> de tous les films du model vus pendant l'année choisie
+     * @param year année de visionnage
      * @return
      */
     List<Movie> findMoviesByYear(short year);

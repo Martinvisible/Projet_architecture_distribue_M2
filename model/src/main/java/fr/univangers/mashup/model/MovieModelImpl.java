@@ -47,16 +47,16 @@ public class MovieModelImpl implements MovieModel{
 
     }
     @Override
-    public void addMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException {
+    public void addMovie(String title, short year, LocalDate visualisationDate, int score) throws InputValidationException {
         // vérification de la validité
         validateAddingMovie(title, year, visualisationDate, score);
         VisualisationInfo visualisationInfo = new VisualisationInfo(visualisationDate, score);
         synchronized (listMovies) {
             int index = indexOfTitle(title);
             if (index >= 0) {
-                // si le film existe déjà on met simplement à jour la review
-                Movie movie = listMovies.get(index);
-                listMovies.set(index, new Movie(movie.getTitle(), movie.getYear(), visualisationInfo));
+                // si le film existe déjà on met à jour son contenu (le titre sert d'identifiant)
+                String existingTitle = listMovies.get(index).getTitle();
+                listMovies.set(index, new Movie(existingTitle, year, visualisationInfo));
             } else {
                 // S'il n'existe pas on l'ajoute à la liste
                 listMovies.add(new Movie(title, year, visualisationInfo));
@@ -93,7 +93,7 @@ public class MovieModelImpl implements MovieModel{
         List<Movie> result = new ArrayList<>();
         synchronized (listMovies) {
             for (Movie movie : listMovies) {
-                if (movie.getYear() == year) {
+                if (movie.getVisualisationInfo().getDate().getYear() == year) {
                     result.add(movie);
                 }
             }
@@ -107,14 +107,14 @@ public class MovieModelImpl implements MovieModel{
      * - avoir un titre
      * - avoir une date de sortie supếrieur ou égal au tout premier film et inférieur ou égale à l'année courante
      * - une date de visionnage supérieur ou égal à l'année de sortie et inférieur ou égale à l'année courante
-     * - une note comprise entre 0 et 10
+     * - une note entière comprise entre 0 et 10
      * @param title
      * @param year
      * @param visualisationDate
      * @param score
      * @throws InputValidationException
      */
-    private void validateAddingMovie(String title, short year, LocalDate visualisationDate, double score) throws InputValidationException
+    private void validateAddingMovie(String title, short year, LocalDate visualisationDate, int score) throws InputValidationException
     {
         PropertyValidator.validateMandatoryString("Movie title", title);
         PropertyValidator.validateLong("Release date", year, ModelConstants.YEAR_OF_FIRST_MOVIE, Year.now().getValue());
@@ -122,6 +122,6 @@ public class MovieModelImpl implements MovieModel{
             throw new InputValidationException("Review date cannot be null");
         }
         PropertyValidator.validateLong("Review date", visualisationDate.getYear(),year, Year.now().getValue());
-        PropertyValidator.validateDouble("Rating", score, ModelConstants.NOTE_MINIMUM, ModelConstants.NOTE_MAXIMUM);
+        PropertyValidator.validateLong("Rating", score, ModelConstants.NOTE_MINIMUM, ModelConstants.NOTE_MAXIMUM);
     }
 }
