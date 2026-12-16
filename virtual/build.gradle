@@ -24,6 +24,11 @@ dependencies {
 group = 'fr.univangers'
 version = '1.0-SNAPSHOT'
 
+// Déclarée explicitement : Gretty impose à Gradle un ancien spring-core qui ne sait pas
+// analyser les classes Java 21 pour la retrouver automatiquement.
+springBoot {
+    mainClass = 'fr.univangers.mashup.virtual.VirtualMoviesInformationApplication'
+}
 
 repositories {
     mavenCentral()

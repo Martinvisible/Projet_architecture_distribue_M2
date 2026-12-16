@@ -41,3 +41,6 @@ bin/
 
 ### Env ###
 **/.env
+
+### Thrift (code généré par compileThrift) ###
+thrift/generated/
